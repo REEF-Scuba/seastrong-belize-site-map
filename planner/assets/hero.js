@@ -1064,8 +1064,21 @@
     var els = document.querySelectorAll('[data-ss-hero]');
     for (var i = 0; i < els.length; i++) mount(els[i]);
   }
+  /* Ease the view into one part of the scene (box = [x, y, width, height]) or back out to all of it (box = null). */
+  function zoom(el, box, ms) {
+    var svg = el && el.querySelector('.ss-hero__svg'); if (!svg) return;
+    var root = svg.closest('.ss-hero'), from = svg.getAttribute('viewBox').split(' ').map(Number), to = box || [0, 0, 1600, 640], t0 = null;
+    root.classList.toggle('is-zoomed', !!box);
+    cancelAnimationFrame(svg._zoom); if (!ms) { svg.setAttribute('viewBox', to.join(' ')); return; }
+    svg._zoom = requestAnimationFrame(function step(t) {
+      if (t0 === null) t0 = t; var k = Math.min(1, (t - t0) / ms), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      svg.setAttribute('viewBox', from.map(function (v, i) { return n(v + (to[i] - v) * e); }).join(' ')); if (k < 1) svg._zoom = requestAnimationFrame(step);
+    });
+  }
   window.SSHero = {
-    mount: mount,
+    mount: mount, zoom: zoom,
+    /* the drawing tools, shared with art.js so that every picture on the page is drawn the same way */
+    art: { rnd: rnd, n: n, P: P, smooth: smooth, cub: cub, dense: dense, taper: taper, scallop: scallop, wobble: wobble, leaf: leaf, path: path, g: g, defs: defs, fishDefs: fishDefs, fish: fish, shoot: shoot, elkhorn: elkhorn, staghorn: staghorn, brain: brain, boulder: boulder, seafan: seafan, tubes: tubes, outlined: outlined },
     pause: function () { for (var i = 0; i < instances.length; i++) instances[i].choice = 'pause'; updateAll(); },
     play: function () { for (var i = 0; i < instances.length; i++) instances[i].choice = 'play'; updateAll(); }
   };

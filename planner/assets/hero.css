@@ -190,3 +190,5 @@ html.ss-motion-off .ss-hero:not(.is-playing) * {
 @media (prefers-reduced-motion: reduce) {
   .ss-hero:not(.is-playing) * { animation-play-state: paused !important; }
 }
+
+.ss-hero.is-zoomed .ss-hero__label, .ss-hero.is-zoomed .ss-hero__note, .ss-hero.is-zoomed .ss-hero__notemark { display: none; }

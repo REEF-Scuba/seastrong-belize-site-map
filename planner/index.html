@@ -1,58 +1,49 @@
 <!doctype html>
-<html lang="en" data-depth="plain">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <title>SEASTRONG planting planner</title>
-<meta name="description" content="Try out designs for planting corals, seagrass and mangroves, and see what each could show.">
+<meta name="description" content="Plan a planting of mangroves, seagrass or corals in Belize, one decision at a time, then run it 4,000 times.">
 <meta name="theme-color" content="#fbf8f2">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/hero.css"><link rel="stylesheet" href="planner.css">
-<script src="assets/hero.js" defer></script><script src="model.js" defer></script><script src="evidence.js" defer></script><script src="app.js" defer></script>
+<script src="assets/hero.js" defer></script><script src="climate.js" defer></script><script src="model.js" defer></script><script src="evidence.js" defer></script><script src="story.js" defer></script><script src="portmap.js" defer></script><script src="art.js" defer></script><script src="charts.js" defer></script><script src="trail.js" defer></script><script src="run.js" defer></script><script src="app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the planner</a>
 <header class="top"><div class="top-in">
   <a class="brand" href="./"><img src="assets/img/seastrong-logo-black-160.webp" srcset="assets/img/seastrong-logo-black-320.webp 2x" width="38" height="44" alt="SEASTRONG"><span>Planting planner</span></a>
-  <div class="seg small" role="group" aria-label="How much detail"><button type="button" data-depth-set="plain">Plain</button><button type="button" data-depth-set="full">Full detail</button></div>
-  <button type="button" class="btn ghost" id="share">Copy link</button>
+  <nav class="crumbs" id="crumbs" aria-label="Your decisions so far"></nav>
+  <button type="button" class="btn ghost" id="share" hidden>Copy link</button>
 </div></header>
 <main id="main">
   <section class="intro wrap">
-    <h1>What could this planting show us?</h1>
-    <p class="lead">Choose an ecosystem, set up a design, and see how many plants or corals published studies suggest would survive, and whether the design could tell two methods apart.</p>
-    <div class="scape"><div data-ss-hero></div><div class="picks" role="radiogroup" aria-label="Ecosystem" id="picks"></div></div>
+    <h1>Plan a planting, one decision at a time</h1>
+    <p class="lead">Start with an ecosystem. Then choose the species, how to propagate it, when to plant and how to lay out the plots, with the studies beside each choice. At the end your design is planted 4,000 times, through real summers and real storms from Belize.</p>
   </section>
-  <section class="answer" id="answer" aria-live="polite"><div class="wrap" id="answer-in"></div></section>
-  <div class="wrap cols">
-    <aside class="ctl" id="ctl" aria-label="Design choices"></aside>
-    <div class="res" id="res">
-      <section class="card" id="c-plan"><div class="hd"><h2>One possible season</h2><button type="button" class="btn sec" id="again">Run it again</button></div><p class="sub" id="plan-say"></p><div id="plan"></div><div class="key" id="plan-key"></div></section>
-      <section class="card" id="c-time"><div class="hd"><h2>What happens over time</h2><div class="seg small" role="group" aria-label="Chart" id="tabs"></div></div><p class="sub" id="time-say"></p><div class="chart" id="time"></div><div class="key" id="time-key"></div></section>
-      <section class="card" id="c-power"><h2>What this design could detect</h2><div id="power"></div></section>
-      <section class="card" id="c-tweak"><h2>What would help most</h2><p class="sub">Each row changes one thing and keeps the rest. Tap a row to try it.</p><div id="tweaks"></div></section>
-      <section class="card watch" id="c-watch"><h2>Before you commit</h2><div id="watch"></div></section>
-    </div>
+  <div class="scape" id="scape"><div class="scape-in"><div data-ss-hero></div><div class="zones" id="zones"></div></div></div>
+  <div class="trail" id="trail">
+    <svg class="line" id="line" aria-hidden="true" focusable="false"></svg>
+    <section class="step first" id="s1" aria-label="Choose an ecosystem"></section>
+    <section class="step" id="s2" hidden></section>
+    <section class="step" id="s3" hidden></section>
+    <section class="step" id="s4" hidden></section>
+    <section class="step" id="s5" hidden></section>
+    <div class="drop" id="drop" hidden></div>
   </div>
-  <section class="band"><div class="wrap">
-    <div class="hd"><h2>Compare designs</h2><div class="acts"><button type="button" class="btn" id="save">Save this design</button><button type="button" class="btn sec" id="csv">Download table</button></div></div>
-    <p class="sub">Keep up to six. Saved designs travel with the link you copy.</p>
-    <div id="cmp"></div>
-  </div></section>
-  <section class="wrap ev"><h2>The studies behind it</h2><p class="sub">Showing what this comparison uses. “Read in full” means the methods and results were checked. “Summary only” means an abstract, an excerpt or someone else’s summary, so check the paper before quoting the number.</p><div id="ev"></div></section>
-  <section class="wrap how"><h2>How it works, and what it cannot tell you</h2>
-    <div class="howgrid">
-      <div><h3>Survival</h3><p>We fitted survival curves to the published plantings. “Typical” is the middle planting. “Poor” and “good” sites mark the edges of the middle half. Heat, storms and other losses are then taken off at the time you set.</p>
-      <p class="deep">Staghorn, propagule and nursery-seedling curves are Weibull models with a normal effect of planting on the log cumulative hazard. Elkhorn uses a constant yearly loss from the counts reported and borrows staghorn’s spread. Seagrass shoot units lose plants to nine months, then 3.9% a year. The shape of the settler curve is our assumption. Coral deaths from heat follow a log-logistic curve through the published 50% and 95% points.</p></div>
-      <div><h3>Chance of detecting a difference</h3><p>The planner plants your design thousands of times on imaginary patchy sites, runs the matching statistical test at the 5% level, and counts how often it finds a difference. Areas or blocks are the replicates, never single plants.</p>
-      <p class="deep">Each site is 25 by 20 m in 48 cells. Conditions vary smoothly (correlation falls to 37% at 8 m), with extra plot-to-plot variation of 0.6 on the logit scale. One area per method uses a paired t-test across sites, several areas a pooled t-test centered by site, and blocks a paired t-test across blocks. With the settings used for Figure 6 of the Belize pre-visit report, results match its values to within 0.02.</p></div>
-      <div><h3>Limits</h3><ul><li>Most studies come from Florida, Mexico and the Bahamas. Only three are from Belize.</li><li>Patchiness, differences between Cayes and variation among parent colonies are planning assumptions. A small pilot would replace them.</li><li>No study we found gives deaths of red mangrove at a given level of heat, so summers there show storm loss that you set.</li><li>Use it to compare designs, not to predict exact survival.</li></ul></div>
-    </div></section>
+  <section class="dive" id="s6" hidden></section>
+  <section class="tell" id="s7" hidden></section>
+  <section class="surface" id="s8" hidden></section>
+  <section class="surface how" id="s9"></section>
 </main>
-<div class="dock" id="dock" aria-hidden="true"></div>
-<footer class="foot"><div class="wrap"><div class="marks"><div class="eu"><svg class="eu-flag" viewBox="0 0 810 540" width="72" height="48" aria-hidden="true" focusable="false"><rect width="810" height="540" fill="#003399"/><path fill="#FFCC00" d="M405.0 60.0L411.7 80.7L433.5 80.7L415.9 93.5L422.6 114.2L405.0 101.4L387.3 114.2L394.1 93.5L376.4 80.7L398.2 80.7ZM495.0 84.1L501.7 104.8L523.5 104.8L505.9 117.6L512.6 138.3L495.0 125.5L477.3 138.3L484.1 117.6L466.4 104.8L488.2 104.8ZM560.8 150.0L567.6 170.7L589.4 170.7L571.7 183.5L578.5 204.2L560.8 191.4L543.2 204.2L549.9 183.5L532.3 170.7L554.1 170.7ZM585.0 240.0L591.7 260.7L613.5 260.7L595.9 273.5L602.6 294.2L585.0 281.4L567.3 294.2L574.1 273.5L556.4 260.7L578.2 260.7ZM560.8 330.0L567.6 350.7L589.4 350.7L571.7 363.5L578.5 384.2L560.8 371.4L543.2 384.2L549.9 363.5L532.3 350.7L554.1 350.7ZM495.0 395.8L501.7 416.6L523.5 416.6L505.9 429.4L512.6 450.1L495.0 437.3L477.3 450.1L484.1 429.4L466.4 416.6L488.2 416.6ZM405.0 420.0L411.7 440.7L433.5 440.7L415.9 453.5L422.6 474.2L405.0 461.4L387.3 474.2L394.1 453.5L376.4 440.7L398.2 440.7ZM315.0 395.8L321.7 416.6L343.5 416.6L325.9 429.4L332.6 450.1L315.0 437.3L297.3 450.1L304.1 429.4L286.4 416.6L308.2 416.6ZM249.1 330.0L255.8 350.7L277.6 350.7L260.0 363.5L266.7 384.2L249.1 371.4L231.4 384.2L238.2 363.5L220.5 350.7L242.3 350.7ZM225.0 240.0L231.7 260.7L253.5 260.7L235.9 273.5L242.6 294.2L225.0 281.4L207.3 294.2L214.1 273.5L196.4 260.7L218.2 260.7ZM249.1 150.0L255.8 170.7L277.6 170.7L260.0 183.5L266.7 204.2L249.1 191.4L231.4 204.2L238.2 183.5L220.5 170.7L242.3 170.7ZM315.0 84.1L321.7 104.8L343.5 104.8L325.9 117.6L332.6 138.3L315.0 125.5L297.3 138.3L304.1 117.6L286.4 104.8L308.2 104.8Z"/></svg><span>Funded by the European Union</span></div></div><p class="footer-disclaimer">SEASTRONG has received funding from the European Union’s Horizon Europe research and innovation programme under grant agreement No 101286483. Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or the European Research Executive Agency (REA). Neither the European Union nor the granting authority can be held responsible for them.</p><p class="small">Working draft for the project team, December 2026. Not yet reviewed by partners. Nothing you enter leaves your browser unless you share the link.</p></div></footer>
+<footer class="foot"><div class="wrap"><div class="marks"><div class="eu"><svg class="eu-flag" viewBox="0 0 810 540" width="72" height="48" aria-hidden="true" focusable="false"><rect width="810" height="540" fill="#003399"/><path fill="#FFCC00" d="M405.0 60.0L411.7 80.7L433.5 80.7L415.9 93.5L422.6 114.2L405.0 101.4L387.3 114.2L394.1 93.5L376.4 80.7L398.2 80.7ZM495.0 84.1L501.7 104.8L523.5 104.8L505.9 117.6L512.6 138.3L495.0 125.5L477.3 138.3L484.1 117.6L466.4 104.8L488.2 104.8ZM560.8 150.0L567.6 170.7L589.4 170.7L571.7 183.5L578.5 204.2L560.8 191.4L543.2 204.2L549.9 183.5L532.3 170.7L554.1 170.7ZM585.0 240.0L591.7 260.7L613.5 260.7L595.9 273.5L602.6 294.2L585.0 281.4L567.3 294.2L574.1 273.5L556.4 260.7L578.2 260.7ZM560.8 330.0L567.6 350.7L589.4 350.7L571.7 363.5L578.5 384.2L560.8 371.4L543.2 384.2L549.9 363.5L532.3 350.7L554.1 350.7ZM495.0 395.8L501.7 416.6L523.5 416.6L505.9 429.4L512.6 450.1L495.0 437.3L477.3 450.1L484.1 429.4L466.4 416.6L488.2 416.6ZM405.0 420.0L411.7 440.7L433.5 440.7L415.9 453.5L422.6 474.2L405.0 461.4L387.3 474.2L394.1 453.5L376.4 440.7L398.2 440.7ZM315.0 395.8L321.7 416.6L343.5 416.6L325.9 429.4L332.6 450.1L315.0 437.3L297.3 450.1L304.1 429.4L286.4 416.6L308.2 416.6ZM249.1 330.0L255.8 350.7L277.6 350.7L260.0 363.5L266.7 384.2L249.1 371.4L231.4 384.2L238.2 363.5L220.5 350.7L242.3 350.7ZM225.0 240.0L231.7 260.7L253.5 260.7L235.9 273.5L242.6 294.2L225.0 281.4L207.3 294.2L214.1 273.5L196.4 260.7L218.2 260.7ZM249.1 150.0L255.8 170.7L277.6 170.7L260.0 183.5L266.7 204.2L249.1 191.4L231.4 204.2L238.2 183.5L220.5 170.7L242.3 170.7ZM315.0 84.1L321.7 104.8L343.5 104.8L325.9 117.6L332.6 138.3L315.0 125.5L297.3 138.3L304.1 117.6L286.4 104.8L308.2 104.8Z"/></svg><span>Funded by the European Union</span></div></div><p class="footer-disclaimer">SEASTRONG has received funding from the European Union’s Horizon Europe research and innovation programme under grant agreement No 101286483. Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or the European Research Executive Agency (REA). Neither the European Union nor the granting authority can be held responsible for them.</p><p class="small">Working draft for the project team, December 2026. Not yet reviewed by partners. Your choices stay in your browser unless you share the link.</p></div></footer>
+<div class="pop" id="pop" role="dialog" aria-label="Study" hidden></div>
+<div class="tip" id="tip" role="status" hidden></div>
 <div class="toast" id="toast" role="status"></div>
+<noscript><p style="padding:24px">The planner needs JavaScript to run its simulations.</p></noscript>
 </body></html>

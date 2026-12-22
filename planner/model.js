@@ -1,155 +1,194 @@
-/* SEASTRONG planting planner: the model. Plain script, used by the page, the worker and the tests.
-   Every number that comes from a paper is marked with the key of its entry in evidence.js. */
+/* SEASTRONG planting planner: the simulation. Plain script used by the page, the worker and the tests.
+
+   One simulated season = one full experiment:
+     1. draw how well each method really does, from the spread and the gaps in the published plantings
+     2. draw four real summers of heat and four real storm seasons (climate.js)
+     3. draw the Cayes: some are better than others, and a method can do better at one than at another
+     4. plant every piece in its plot, in a patchy site, and see which are alive at each check
+     5. run the statistical test that fits the layout
+   Season i always meets the same weather and luck, whatever the design. Differences between designs come from the design. */
 (function (root) {
   'use strict';
+  var C = root.CLIMATE;
   var logit = function (p) { p = Math.min(.998, Math.max(.002, p)); return Math.log(p / (1 - p)); };
   var expit = function (z) { return 1 / (1 + Math.exp(-z)); };
 
-  /* ---------- materials: how survival falls with time ----------
-     wb: S(t) = exp(-exp(a + z*sd) * t^k), t in years, z = how good the site is (0 = typical)
-     es: loss to 9 months at S9, then a steady yearly loss */
-  var MATERIALS = {
-    stagFrag: { eco: 'coral', sp: 'stag', name: 'Nursery fragments', short: 'Fragments', kind: 'asexual', f: { t: 'wb', a: -1.104, k: .92, sd: 1.61 }, grade: 'good', ev: ['ware', 'carneStag'], grow: 'gomp', piece: 'fragment', cap: 1 },
-    stagBred: { eco: 'coral', sp: 'stag', name: 'Bred corals, raised about 3 years', short: 'Bred corals', kind: 'sexual', age: 3, f: { t: 'wb', a: -5.64, k: 1, sd: 1.61 }, grade: 'borrowed', ev: ['mendoza', 'miller'], grow: 'elkB', piece: 'colony', cap: 1, borrowed: 'No multi-year field figure for bred staghorn turned up in our search, so this uses elkhorn.' },
-    elkFrag: { eco: 'coral', sp: 'elk', name: 'Transplanted fragments', short: 'Fragments', kind: 'asexual', f: { t: 'wb', a: -3.58, k: 1, sd: 1.61 }, grade: 'thin', ev: ['carneElk', 'bowden'], grow: 'elk', piece: 'fragment', cap: 1 },
-    elkBred: { eco: 'coral', sp: 'elk', name: 'Bred corals, raised about 3 years', short: 'Bred corals', kind: 'sexual', age: 3, f: { t: 'wb', a: -5.64, k: 1, sd: 1.61 }, grade: 'fair', ev: ['mendoza', 'miller'], grow: 'elkB', piece: 'colony', cap: 1 },
-    elkSettle: { eco: 'coral', sp: 'elk', name: 'Bred settlers, planted at 2 weeks', short: 'Settlers', kind: 'sexual', age: .04, f: { t: 'wb', a: .76, k: .5, sd: .8 }, grade: 'thin', ev: ['chamberland', 'nixon'], grow: 'settle', piece: 'settler', cap: 1 },
-    shoot1: { eco: 'seagrass', sp: 'thal', name: 'Units of 1 shoot', short: '1-shoot units', kind: 'asexual', f: { t: 'es', s9: .33, late: .039, sd: .95 }, grade: 'fair', ev: ['tomasko', 'tampa', 'uhrin'], grow: 'sod', piece: 'unit', cap: 1 },
-    shoot2: { eco: 'seagrass', sp: 'thal', name: 'Units of 2 shoots', short: '2-shoot units', kind: 'asexual', f: { t: 'es', s9: .60, late: .039, sd: .95 }, grade: 'fair', ev: ['tomasko', 'tampa', 'uhrin'], grow: 'sod', piece: 'unit', cap: 2 },
-    shoot4: { eco: 'seagrass', sp: 'thal', name: 'Units of 4 shoots', short: '4-shoot units', kind: 'asexual', f: { t: 'es', s9: .85, late: .039, sd: .95 }, grade: 'fair', ev: ['tomasko', 'tampa', 'uhrin'], grow: 'sod', piece: 'unit', cap: 4 },
-    sod: { eco: 'seagrass', sp: 'thal', name: 'Sods, 30 by 30 cm', short: 'Sods', kind: 'asexual', f: { t: 'es', s9: .955, late: .039, sd: .95 }, grade: 'good', ev: ['peerj', 'uhrin'], grow: 'sod', piece: 'sod', cap: 99 },
-    seedling: { eco: 'seagrass', sp: 'thal', name: 'Seedlings', short: 'Seedlings', kind: 'sexual', f: { t: 'wb', a: -.14, k: .89, sd: .95 }, grade: 'fair', ev: ['whitfield'], grow: null, piece: 'seedling', cap: 1 },
-    prop: { eco: 'mangrove', sp: 'rhiz', name: 'Propagules planted directly', short: 'Propagules', kind: 'sexual', f: { t: 'wb', a: -.11, k: .15, sd: 2.0 }, grade: 'good', ev: ['mckee', 'lewis', 'chiapas', 'brazil'], grow: 'mang', h0: 11, piece: 'propagule', cap: 1 },
-    nursery: { eco: 'mangrove', sp: 'rhiz', name: 'Nursery-raised seedlings', short: 'Nursery seedlings', kind: 'sexual', f: { t: 'wb', a: -1.58, k: .36, sd: 1.3 }, grade: 'good', ev: ['lewis', 'chiapas', 'brazil'], grow: 'mang', h0: 32, piece: 'seedling', cap: 1 },
-    airlayer: { eco: 'mangrove', sp: 'rhiz', name: 'Air-layered branches', short: 'Air-layered', kind: 'asexual', f: { t: 'wb', a: -1.58, k: .36, sd: 1.3 }, grade: 'none', ev: [], grow: null, piece: 'branch', cap: 1, borrowed: 'No field survival figure turned up for air-layered red mangrove. The curve copies nursery seedlings only so that you can try a layout. Set your own number.' }
+  /* ---------- methods ----------
+     Survival without extreme weather: S(t) = exp(-exp(a) * t^k), t in years after planting.
+     sd: how much plantings of the same kind differ. se: how unsure we are of the typical planting. Both act on a.
+     storm: share lost when a hurricane passes within 100 km, lowest and highest. young: years old when planted (bred corals). */
+  var MAT = {
+    redProp: { sp: 'red', kind: 'seed', a: -.5, k: .15, sd: 1.9, se: .55, storm: [.1, .7] },
+    redNurs: { sp: 'red', kind: 'seed', a: -1.6, k: .36, sd: 1.2, se: .5, storm: [.05, .5] },
+    redRoot: { sp: 'red', kind: 'clone', a: -1.6, k: .36, sd: 1.2, se: 1.2, storm: [.05, .5] },
+    blackProp: { sp: 'black', kind: 'seed', a: 1.15, k: .15, sd: .8, se: .6, storm: [.1, .7] },
+    blackNurs: { sp: 'black', kind: 'seed', a: -.5, k: .36, sd: 1.1, se: .55, storm: [.05, .5] },
+    whiteProp: { sp: 'white', kind: 'seed', a: .96, k: .15, sd: .8, se: .6, storm: [.1, .7] },
+    whiteNurs: { sp: 'white', kind: 'seed', a: -.45, k: .36, sd: 1.6, se: .9, storm: [.05, .5] },
+    whiteRoot: { sp: 'white', kind: 'clone', a: -.45, k: .36, sd: 1.6, se: 1.3, storm: [.05, .5] },
+    turtSeed: { sp: 'turtle', kind: 'seed', a: -.15, k: .9, sd: 1.2, se: .7, storm: [.1, .6] },
+    turtShoot2: { sp: 'turtle', kind: 'clone', a: -.07, k: .4, sd: 1.4, se: .55, storm: [.1, .6] },
+    turtShoot4: { sp: 'turtle', kind: 'clone', a: -1.2, k: .4, sd: 1.4, se: .55, storm: [.1, .6] },
+    turtSod: { sp: 'turtle', kind: 'clone', a: -2.88, k: .5, sd: 1, se: .5, storm: [.01, .3] },
+    manShoot: { sp: 'manatee', kind: 'clone', a: -.79, k: .4, sd: 2.2, se: 1, storm: [.1, .6] },
+    shoalShoot: { sp: 'shoal', kind: 'clone', a: -1.26, k: .4, sd: 2.2, se: .9, storm: [.1, .6] },
+    elkFrag: { sp: 'elk', kind: 'clone', a: -1.26, k: .8, sd: 1.08, se: .4, storm: [.3, .8] },
+    elkBred: { sp: 'elk', kind: 'seed', a: -4.15, k: 1, sd: 1.1, se: .7, storm: [.3, .8], young: 3 },
+    elkSettle: { sp: 'elk', kind: 'seed', a: 1, k: .3, sd: .6, se: .4, storm: [.3, .8], young: 0 },
+    stagFrag: { sp: 'stag', kind: 'clone', a: -1.1, k: .92, sd: 1.6, se: .36, storm: [.3, .8] },
+    stagBred: { sp: 'stag', kind: 'seed', a: -4.15, k: 1, sd: 1.1, se: 1, storm: [.3, .8], young: 3 },
+    starMicro: { sp: 'star', kind: 'clone', a: -1.02, k: .3, sd: .9, se: .6, storm: [.05, .4] },
+    starSettle: { sp: 'star', kind: 'seed', a: 1.15, k: .3, sd: .6, se: .4, storm: [.2, .7], young: 0 },
+    broodLarv: { sp: 'brood', kind: 'seed', a: .38, k: .3, sd: .8, se: .5, storm: [.2, .7], young: 0 }
   };
-  var SPECIES = {
-    elk: { eco: 'coral', name: 'Elkhorn coral', sci: 'Acropora palmata', e50: 7.8, e95: 17.65, onset: 3, ev: 'manzello' },
-    stag: { eco: 'coral', name: 'Staghorn coral', sci: 'Acropora cervicornis', e50: 10.8, e95: 17.65, onset: 4, ev: 'manzello' },
-    thal: { eco: 'seagrass', name: 'Turtle grass', sci: 'Thalassia testudinum' },
-    rhiz: { eco: 'mangrove', name: 'Red mangrove', sci: 'Rhizophora mangle' }
+  /* heat50, heat95: °C-weeks that kill half and 95% of planted fragments. fade: share of cover lost each year where seagrass is in decline */
+  var SP = {
+    red: { eco: 'mangrove' }, black: { eco: 'mangrove' }, white: { eco: 'mangrove' },
+    turtle: { eco: 'seagrass', fade: .335 }, manatee: { eco: 'seagrass' }, shoal: { eco: 'seagrass' },
+    elk: { eco: 'coral', heat50: 7.8, heat95: 17.65 }, stag: { eco: 'coral', heat50: 10.8, heat95: 17.65 },
+    star: { eco: 'coral', heat50: 25, heat95: 50 }, brood: { eco: 'coral', heat50: 18, heat95: 36 }
   };
-  var DEADLINE = 2028 + 60 / 366, END = 2031 + 59 / 365; /* 29 Feb 2028; 28 Feb 2031 */
-  var START = { '2027-03': 2027 + 59 / 365, '2027-09': 2027 + 243 / 365, '2028-03': 2028 + 60 / 366 };
-  var SUMMERS = [2027, 2028, 2029, 2030], PEAK = 258 / 365; /* mid-September */
-  var SEA_LOSS = [0, 0, .33, 1];
+  var T0 = { '2027-03': 2027 + 74 / 365, '2027-09': 2027 + 258 / 365, '2028-03': 2028 + 75 / 366 }; /* mid-month */
+  var CHECKS = [2028 + 60 / 366, 2031 + 59 / 365]; /* 29 February 2028 and 28 February 2031 */
+  var Q = [-.6745, 0, .6745]; /* the poorer, middle and better quarter marks of published sites */
+  var PATCH = [0, .5, 1], TAU = .6;
+  var SHARED = .7, SITE = .5; /* share of planting-to-planting spread common to both methods; share that is between Cayes rather than between seasons */
 
-  function base(m, t, z) {
-    var f = m.f; if (t <= 0) return 1;
-    if (f.t === 'wb') return Math.exp(-Math.exp(f.a - z * f.sd) * Math.pow(t, f.k));
-    var h = -Math.log(f.s9) * Math.exp(-z * f.sd);
-    return Math.exp(-h * Math.min(t, .75) / .75) * Math.pow(1 - f.late, Math.max(0, t - .75));
-  }
-  function heatDeath(sp, d) {
-    if (d <= 0) return 0;
-    var b = Math.log(19) / Math.log(sp.e95 / sp.e50);
-    return 1 / (1 + Math.pow(d / sp.e50, -b));
-  }
-  /* bred corals: relative risk 10/76 while young, 32/74 by age 10 (Miller 2024) */
-  function bredRisk(age, protect) {
-    var r = age <= 4 ? .13 : age >= 10 ? .43 : .13 + (age - 4) / 6 * .30;
-    return 1 - (1 - r) * protect;
-  }
-  function survival(c, key, t, zOver) {
-    var m = MATERIALS[key], sp = SPECIES[m.sp], z = zOver === undefined ? c.z : zOver;
-    var S = base(m, t, z) * Math.pow(1 - c.other / 100, Math.max(0, t));
-    var t0 = START[c.start], worst = 0;
-    SUMMERS.forEach(function (y, i) {
-      var te = y + PEAK - t0, lv = c.sum[i]; if (te <= 0 || !lv) return;
-      var ramp = Math.min(1, Math.max(0, (t - te + .06) / .16)), d = 0;
-      if (m.eco === 'coral') {
-        var M = heatDeath(sp, lv), Mp = heatDeath(sp, worst);
-        d = (1 - c.hard) * M + c.hard * (M > Mp ? (M - Mp) / (1 - Mp) : 0);
-        if (m.kind === 'sexual') d *= bredRisk(m.age + te, c.protect);
-        worst = Math.max(worst, lv);
-      } else if (m.eco === 'seagrass') d = SEA_LOSS[lv];
-      else d = lv / 100;
-      S *= 1 - d * ramp;
-    });
-    return S;
-  }
-  function size(c, key, t) { /* {v, unit} of an average survivor, or null */
-    var m = MATERIALS[key]; if (!m.grow) return null;
-    if (m.grow === 'gomp') return 50.88 * Math.exp(-1.363 * Math.exp(-.0017 * 365 * t));
-    if (m.grow === 'elk' || m.grow === 'elkB') return 10 + 6.7 * t;
-    if (m.grow === 'settle') return .1 + 2.6 * Math.min(t, 3) + 6.7 * Math.max(0, t - 3);
-    if (m.grow === 'sod') { var pause = 0, t0 = START[c.start]; SUMMERS.forEach(function (y, i) { var te = y + PEAK - t0; if (te > 0 && te < t && c.sum[i] >= 1) pause += .25; }); return 100 * Math.exp(.775 * Math.max(0, t - pause)); }
-    var g = c.z <= 0 ? 29 * Math.pow(1.4 / 29, -c.z / .6745) : 29 * Math.pow(69 / 29, c.z / .6745);
-    return m.h0 + Math.min(500, g * t);
-  }
-  var UNIT = { coral: ['cm across', 'Width of an average survivor'], seagrass: ['% of planted area', 'Area of an average surviving unit'], mangrove: ['cm tall', 'Height of an average survivor'] };
-  function pAt(c, arm) { return c.own ? (arm ? c.own2 : c.own1) / 100 : survival(c, arm ? c.m2 : c.m1, c.check / 12); }
+  function checks(d) { var t0 = T0[d.start], a = CHECKS.map(function (c) { return c - t0; }); return a[0] < .4 ? [1, a[1]] : a; }
+  function curve(m, t, z) { return t <= 0 ? 1 : Math.exp(-Math.exp(m.a + (z || 0) * m.sd) * Math.pow(t, m.k)); }
+  function heatLoss(sp, dhw, tol) { if (!sp.heat50 || dhw <= 0) return 0; var b = Math.log(19) / Math.log(sp.heat95 / sp.heat50); return 1 / (1 + Math.pow(dhw / (sp.heat50 * (tol || 1)), -b)); }
+  /* bred corals against comparison corals in 2023: 10% against 76% paled when young, 32% against 74% had died after ten years or more (Miller 2024) */
+  function bredRisk(age) { return age <= 4 ? .13 : age >= 10 ? .43 : .13 + (age - 4) / 6 * .3; }
 
-  /* ---------- random numbers and the t distribution ---------- */
+  /* ---------- random numbers, t distribution ---------- */
   function Rng(seed) { var s = seed >>> 0, sp = null;
     this.u = function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     this.n = function () { if (sp !== null) { var q = sp; sp = null; return q; } var a = 1 - this.u(), b = this.u(), r = Math.sqrt(-2 * Math.log(a)); sp = r * Math.sin(6.283185307179586 * b); return r * Math.cos(6.283185307179586 * b); }; }
+  function mix(a) { a = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B); a ^= a >>> 13; a = Math.imul(a, 0xC2B2AE35); return (a ^ (a >>> 16)) >>> 0; }
   var tc = {};
   function tcrit(df) { if (tc[df]) return tc[df];
     var g = function (x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5], y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); var s = 1.000000000190015; c.forEach(function (v) { s += v / ++y; }); return -t + Math.log(2.5066282746310005 * s / x); };
     var K = Math.exp(g((df + 1) / 2) - g(df / 2)) / Math.sqrt(df * Math.PI);
-    var tail = function (x) { /* P(|T|>x) by Simpson on x = tan */ var n = 2000, a = Math.atan(x / Math.sqrt(df)), h = (Math.PI / 2 - a) / n, s = 0; for (var i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * Math.pow(Math.cos(a + i * h), df - 1); return 2 * K * Math.sqrt(df) * s * h / 3; };
+    var tail = function (x) { var n = 2000, a = Math.atan(x / Math.sqrt(df)), h = (Math.PI / 2 - a) / n, s = 0; for (var i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * Math.pow(Math.cos(a + i * h), df - 1); return 2 * K * Math.sqrt(df) * s * h / 3; };
     var lo = 0, hi = 60; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (tail(m) > .05) lo = m; else hi = m; } return (tc[df] = hi); }
 
-  /* ---------- the site: 25 by 20 m, 48 cells (as in the report's Figure 6) ---------- */
-  var NC = 8, NR = 6, N = 48, chol = {}, idx = function (r, c) { return r * NC + c; };
+  /* ---------- the site: 25 by 20 m, 48 cells, as in Figure 6 of the pre-visit report ---------- */
+  var NC = 8, NR = 6, N = 48, chol = {}, at = function (r, c) { return r * NC + c; };
   function field(rng, s, out) { if (!s) { out.fill(0); return; }
     var L = chol[s]; if (!L) { L = chol[s] = new Float64Array(N * N); var X = [], i, j, k; for (i = 0; i < N; i++) X.push([(i % NC + .5) * 25 / NC, (Math.floor(i / NC) + .5) * 20 / NR]);
       for (i = 0; i < N; i++) for (j = 0; j <= i; j++) { var v = s * s * Math.exp(-Math.hypot(X[i][0] - X[j][0], X[i][1] - X[j][1]) / 8) + (i === j ? 1e-10 : 0); for (k = 0; k < j; k++) v -= L[i * N + k] * L[j * N + k]; L[i * N + j] = i === j ? Math.sqrt(v) : v / L[j * N + j]; } }
     var z = new Float64Array(N), a, b, t; for (a = 0; a < N; a++) z[a] = rng.n(); for (a = 0; a < N; a++) { t = 0; for (b = 0; b <= a; b++) t += L[a * N + b] * z[b]; out[a] = t; } }
-  function tiles(a, b) { var o = []; for (var r = 0; r < NR; r += a) for (var c = 0; c < NC; c += b) { var q = []; for (var i = r; i < r + a; i++) for (var j = c; j < c + b; j++) q.push(idx(i, j)); o.push(q); } return o; }
+  function tiles(a, b) { var o = []; for (var r = 0; r < NR; r += a) for (var c = 0; c < NC; c += b) { var q = []; for (var i = r; i < r + a; i++) for (var j = c; j < c + b; j++) q.push(at(i, j)); o.push(q); } return o; }
   var G = { pair: tiles(6, 4), a2: tiles(3, 4), a3: tiles(2, 4), a4: tiles(3, 2), b2: tiles(2, 1), b3: tiles(3, 1), b4: tiles(2, 2) };
-  function blockSize(c) { return 2 + (c.control ? 1 : 0) + (c.layered ? 1 : 0); }
-  function maxReps(c) { return c.arr === 'pair' ? 1 : c.arr === 'areas' ? 4 : 48 / blockSize(c); }
-  function reps(c) { return c.arr === 'pair' ? 1 : Math.min(c.arr === 'areas' ? Math.max(2, c.reps) : Math.max(3, c.reps), maxReps(c)); }
+  function blockSize(d) { return 2 + (d.control ? 1 : 0) + (d.mixed ? 1 : 0); }
+  function maxReps(d) { return d.arr === 'pair' ? 1 : d.arr === 'areas' ? 4 : 48 / blockSize(d); }
+  function reps(d) { return d.arr === 'pair' ? 1 : Math.min(d.arr === 'areas' ? Math.max(2, d.reps) : Math.max(3, d.reps), maxReps(d)); }
   function shuffle(rng, a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng.u() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function split(t, k) { var o = []; for (var i = 0; i < k; i++) o.push(Math.floor(t / k) + (i < t % k ? 1 : 0)); return o; }
-  var TAU = .6;
 
-  /* one site; q = [p1,p2] in logits; returns rows of replicate values. keep: also what stands in each cell */
-  function site(rng, c, q, gen, keep) {
-    var f = new Float64Array(N); field(rng, c.patch, f);
-    var lat = new Float64Array(N), i; for (i = 0; i < N; i++) lat[i] = f[i] + TAU * rng.n();
-    var s0 = c.between ? c.between * rng.n() : 0, gap = c.between ? c.between / 2 * rng.n() : 0, Q = [q[0] + s0 + gap / 2, q[1] + s0 - gap / 2];
+  /* Plant one site. P[arm][check] = survival at this Caye. Returns, for each check, the plot values the test uses. */
+  function site(rng, c, P, gen, keep) {
+    var nt = P[0].length, f = new Float64Array(N), lat = new Float64Array(N), i, t; field(rng, c.patch, f); for (i = 0; i < N; i++) lat[i] = f[i] + TAU * rng.n();
+    var L = P.map(function (p) { return p.map(logit); });
     var cells = keep ? Array.from({ length: N }, function () { return { tr: null, u: [], tile: -1 }; }) : null;
-    var plant = function (cell, arm, n) { var al = 0; for (var k = 0; k < n; k++) { var e = gen[arm] ? gen[arm][Math.floor(rng.u() * gen[arm].length)] : c.gsd * rng.n(); var ok = rng.u() < expit(Q[arm] + lat[cell] + e) ? 1 : 0; al += ok; if (keep) cells[cell].u.push([arm, ok]); } return al; };
-    var P = c.pieces, r = reps(c), v = { a: [], b: [], d: [], pc: [], la: [], l1: [], l2: [], cells: cells };
+    var v = { a: [], b: [], d: [], pc: [], la: [], n: [0, 0], alive: [[], []], cells: cells }; for (t = 0; t < nt; t++) { v.a.push([]); v.b.push([]); v.d.push([]); v.alive[0].push(0); v.alive[1].push(0); }
+    var plant = function (cell, arm, n) { var al = nt === 2 ? [0, 0] : [0]; for (var k = 0; k < n; k++) { var e = gen[arm] ? gen[arm][Math.floor(rng.u() * gen[arm].length)] : c.gsd * rng.n(), u = rng.u(), s = lat[cell] + e, last = 0; for (var q = 0; q < nt; q++) if (u < expit(L[arm][q] + s)) { al[q]++; last = q + 1; } if (keep) cells[cell].u.push([arm, last]); } v.n[arm] += n; for (var q2 = 0; q2 < nt; q2++) v.alive[arm][q2] += al[q2]; return al; };
+    var M = c.pieces, r = c.r;
     if (c.arr !== 'blocks') {
-      var g = c.arr === 'pair' ? G.pair : G['a' + r], who = shuffle(rng, g.map(function (_, k) { return k < g.length / 2 ? 0 : 1; })), sh = [split(P, r), split(P, r)], used = [0, 0];
-      g.forEach(function (t, k) { var arm = who[k], n = sh[arm][used[arm]++], per = split(n, t.length), al = 0; shuffle(rng, per); t.forEach(function (cl, j) { if (keep) { cells[cl].tr = arm ? 'b' : 'a'; cells[cl].tile = k; } al += plant(cl, arm, per[j]); }); (arm ? v.b : v.a).push(n ? al / n : 0); });
+      var g = c.arr === 'pair' ? G.pair : G['a' + r], who = shuffle(rng, g.map(function (_, k) { return k < g.length / 2 ? 0 : 1; })), sh = [split(M, r), split(M, r)], used = [0, 0];
+      g.forEach(function (tl, k) { var arm = who[k], n = sh[arm][used[arm]++], per = split(n, tl.length), al = nt === 2 ? [0, 0] : [0]; shuffle(rng, per); tl.forEach(function (cl, j) { if (keep) { cells[cl].tr = arm ? 'b' : 'a'; cells[cl].tile = k; } var x = plant(cl, arm, per[j]); for (var q = 0; q < nt; q++) al[q] += x[q]; }); for (var q3 = 0; q3 < nt; q3++) (arm ? v.b : v.a)[q3].push(n ? al[q3] / n : 0); });
       return v;
     }
-    var bs = blockSize(c), all = G['b' + bs], pick = shuffle(rng, all.map(function (_, k) { return k; })).slice(0, r).sort(function (x, y) { return x - y; });
-    var single = c.layered ? Math.round(P * 2 / 3) : P, u = split(single, r), w = c.layered ? split(P - single, r).reverse() : null;
+    var bs = c.bs, all = G['b' + bs], pick = shuffle(rng, all.map(function (_, k) { return k; })).slice(0, r).sort(function (x, y) { return x - y; });
+    var single = c.mixed ? Math.round(M * 2 / 3) : M, u1 = split(single, r), w = c.mixed ? split(M - single, r).reverse() : null;
     pick.forEach(function (k, bi) {
-      var o = shuffle(rng, all[k].slice()), A = o[0], B = o[1], L = c.layered ? o[2] : -1, C = c.control ? o[o.length - 1] : -1;
-      if (keep) { all[k].forEach(function (x) { cells[x].tile = k; }); cells[A].tr = 'a'; cells[B].tr = 'b'; if (L >= 0) cells[L].tr = 'l'; if (C >= 0) cells[C].tr = 'c'; }
-      var a = plant(A, 0, u[bi]), b = plant(B, 1, u[bi]), na = u[bi], nb = na;
-      if (L >= 0) { a += plant(L, 0, w[bi]); b += plant(L, 1, w[bi]); na += w[bi]; nb += w[bi]; }
-      v.a.push(a / na); v.b.push(b / nb); v.d.push(a / na - b / nb);
-      var ya = f[A] + rng.n(), yb = f[B] + rng.n();
-      if (C >= 0) v.pc.push((ya + yb) / 2 - (f[C] + rng.n()) + c.eff);
-      if (L >= 0) { var yl = f[L] + rng.n() + c.eff; v.la.push(yl - (ya + yb) / 2); }
+      var o = shuffle(rng, all[k].slice()), A = o[0], B = o[1], X = c.mixed ? o[2] : -1, K = c.control ? o[o.length - 1] : -1;
+      if (keep) { all[k].forEach(function (x) { cells[x].tile = k; }); cells[A].tr = 'a'; cells[B].tr = 'b'; if (X >= 0) cells[X].tr = 'm'; if (K >= 0) cells[K].tr = 'c'; }
+      var a = plant(A, 0, u1[bi]), b = plant(B, 1, u1[bi]), n = u1[bi];
+      if (X >= 0) { var a2 = plant(X, 0, w[bi]), b2 = plant(X, 1, w[bi]); n += w[bi]; for (var q = 0; q < nt; q++) { a[q] += a2[q]; b[q] += b2[q]; } }
+      for (var q4 = 0; q4 < nt; q4++) { v.a[q4].push(a[q4] / n); v.b[q4].push(b[q4] / n); v.d[q4].push((a[q4] - b[q4]) / n); }
+      if (c.extra) { var ya = f[A] + rng.n(), yb = f[B] + rng.n(); if (K >= 0) v.pc.push((ya + yb) / 2 - (f[K] + rng.n()) + 1); if (X >= 0) v.la.push(f[X] + rng.n() + 1 - (ya + yb) / 2); }
     });
     return v;
   }
-  function pairedHit(d) { var n = d.length; if (n < 2) return null; var m = 0, s = 0, i; for (i = 0; i < n; i++) m += d[i]; m /= n; for (i = 0; i < n; i++) s += (d[i] - m) * (d[i] - m); return Math.abs(m) / (Math.sqrt(s / (n - 1) / n) + 1e-12) > tcrit(n - 1); }
-  function areasHit(S) { var ma = 0, mb = 0, na = 0, ss = 0, A = [], B = []; S.forEach(function (v) { var m = 0, n = v.a.length + v.b.length; v.a.concat(v.b).forEach(function (x) { m += x / n; }); v.a.forEach(function (x) { A.push(x - m); }); v.b.forEach(function (x) { B.push(x - m); }); }); na = A.length; A.forEach(function (x) { ma += x / na; }); B.forEach(function (x) { mb += x / na; }); A.forEach(function (x) { ss += (x - ma) * (x - ma); }); B.forEach(function (x) { ss += (x - mb) * (x - mb); }); var df = 2 * na - S.length - 1; return Math.abs(ma - mb) / (Math.sqrt(ss / df * 2 / na) + 1e-12) > tcrit(df); }
-  function genets(rng, c) { return [c.m1, c.m2].map(function (k) { if (!c.gsd) return [0]; if (MATERIALS[k].kind === 'sexual') return null; var o = [], i; for (i = 0; i < c.genets; i++) o.push(c.gsd * rng.n()); return o; }); }
-  function season(rng, c, p, keep) { var gen = genets(rng, c), q = [logit(p[0]), logit(p[1])], S = []; for (var i = 0; i < c.sites; i++) S.push(site(rng, c, q, gen, keep)); return S; }
-  function verdict(c, S) { if (c.arr === 'pair') return pairedHit(S.map(function (v) { return v.a[0] - v.b[0]; })); if (c.arr === 'areas') return areasHit(S); return pairedHit([].concat.apply([], S.map(function (v) { return v.d; }))); }
-  function power(c, p, n, seed) {
-    var rng = new Rng(seed || 20261222), h = 0, pc = 0, la = 0, valid = !(c.arr === 'pair' && c.sites < 2);
-    if (!valid) return { diff: null };
-    for (var i = 0; i < n; i++) { var S = season(rng, c, p); if (verdict(c, S)) h++; if (c.arr === 'blocks') { if (c.control && pairedHit([].concat.apply([], S.map(function (v) { return v.pc; })))) pc++; if (c.layered && pairedHit([].concat.apply([], S.map(function (v) { return v.la; })))) la++; } }
-    return { diff: h / n, plant: c.arr === 'blocks' && c.control ? pc / n : null, layer: c.arr === 'blocks' && c.layered ? la / n : null };
-  }
-  /* no real difference, every piece counted as a replicate: how often is one "found"? */
-  function naive(c, p, n) { var rng = new Rng(77), h = 0; for (var i = 0; i < n; i++) { var S = season(rng, c, [p, p]), a = 0, b = 0; S.forEach(function (v) { var ma = 0, mb = 0; v.a.forEach(function (x) { ma += x / v.a.length; }); v.b.forEach(function (x) { mb += x / v.b.length; }); a += ma / S.length; b += mb / S.length; }); var m = (a + b) / 2, nn = c.pieces * c.sites; if (Math.abs(a - b) / Math.sqrt(m * (1 - m) * 2 / nn + 1e-12) > 1.96) h++; } return h / n; }
-  /* smallest gap below the better method that is found 80% of the time */
-  function smallestGap(c, p, n) { var hi = Math.max(p[0], p[1]), lo = .01, up = hi, f = function (q) { return power(c, [hi, q], n, 5).diff; }; if (hi < .05) return null; var w = f(lo); if (w === null || w < .8) return null; for (var i = 0; i < 7; i++) { var m = (lo + up) / 2; if (f(m) >= .8) lo = m; else up = m; } return { from: hi, to: lo }; }
-  function plots(c) { return c.sites * (c.arr === 'pair' ? 2 : c.arr === 'areas' ? 2 * reps(c) : reps(c) * blockSize(c)); }
-  function effort(c) { var yrs = c.check / 12, visits = Math.max(1, Math.round(c.visits * yrs)), trips = visits * c.sites; return { plots: plots(c), pieces: 2 * c.pieces * c.sites, trips: trips, cost: trips * c.boat }; }
+  /* 0 = no clear difference; 1 or -1 = a clear one, with its direction (method A minus method B) */
+  function paired(d) { var n = d.length; if (n < 2) return 0; var m = 0, s = 0, i; for (i = 0; i < n; i++) m += d[i]; m /= n; for (i = 0; i < n; i++) s += (d[i] - m) * (d[i] - m); return Math.abs(m) / (Math.sqrt(s / (n - 1) / n) + 1e-12) > tcrit(n - 1) ? (m > 0 ? 1 : -1) : 0; }
+  function areas(S, q) { var ma = 0, mb = 0, ss = 0, A = [], B = []; S.forEach(function (v) { var m = 0, n = v.a[q].length + v.b[q].length; v.a[q].concat(v.b[q]).forEach(function (x) { m += x / n; }); v.a[q].forEach(function (x) { A.push(x - m); }); v.b[q].forEach(function (x) { B.push(x - m); }); });
+    var na = A.length; A.forEach(function (x) { ma += x / na; }); B.forEach(function (x) { mb += x / na; }); A.forEach(function (x) { ss += (x - ma) * (x - ma); }); B.forEach(function (x) { ss += (x - mb) * (x - mb); }); var df = 2 * na - S.length - 1; return Math.abs(ma - mb) / (Math.sqrt(ss / df * 2 / na) + 1e-12) > tcrit(df) ? (ma > mb ? 1 : -1) : 0; }
+  function join(S, key, q) { return [].concat.apply([], S.map(function (v) { return q === undefined ? v[key] : v[key][q]; })); }
+  function test(c, S, q) { return c.arr === 'pair' ? paired(S.map(function (v) { return v.a[q][0] - v.b[q][0]; })) : c.arr === 'areas' ? areas(S, q) : paired(join(S, 'd', q)); }
+  function genets(rng, c) { return c.m.map(function (m) { if (!c.gsd) return [0]; if (m && m.kind === 'seed') return null; var o = [], i; for (i = 0; i < c.parents; i++) o.push(c.gsd * rng.n()); return o; }); }
 
-  root.SM = { MATERIALS: MATERIALS, SPECIES: SPECIES, START: START, SUMMERS: SUMMERS, PEAK: PEAK, DEADLINE: DEADLINE, END: END, UNIT: UNIT, survival: survival, size: size, heatDeath: heatDeath, pAt: pAt, power: power, naive: naive, smallestGap: smallestGap, season: season, verdict: verdict, Rng: Rng, reps: reps, maxReps: maxReps, blockSize: blockSize, plots: plots, effort: effort, tcrit: tcrit, NC: NC, NR: NR };
+  /* ---------- a design, ready to run ---------- */
+  function method(d, key) { if (key.slice(0, 4) !== 'own-') return MAT[key]; var kind = key.slice(4), sp = d.sp, p = Math.min(.97, Math.max(.03, (d.own && d.own[kind] || 50) / 100)); return { sp: sp, kind: kind, a: Math.log(-Math.log(p)), k: .4, sd: 1.2, se: .7, storm: [.1, .6], own: true, young: 0 }; }
+  function prep(d) {
+    var ms = d.arms.map(function (k) { return method(d, k); });
+    return { d: d, m: ms, sp: SP[d.sp], t0: T0[d.start], T: checks(d), sites: d.sites, arr: d.arr, pieces: d.pieces, r: reps(d), bs: blockSize(d), control: d.arr === 'blocks' && d.control, mixed: d.arr === 'blocks' && d.mixed, parents: d.parents, gsd: d.gsd === undefined ? .5 : d.gsd, patch: PATCH[d.patch], z: Q[d.quality], extra: d.arr === 'blocks' && (d.control || d.mixed) };
+  }
+  /* The draws that every design shares in season i: always the same number, always first. */
+  function draw(rng, all) {
+    var H = C.heat.length, n = all ? H : 12, o = H - n, s = Math.floor(rng.u() * n), j, w = { hy: [], st: [], sv: [] };
+    for (j = 0; j < 4; j++) w.hy.push(o + (s + j) % n);
+    for (j = 0; j < 4; j++) { w.st.push(C.s0 + Math.floor(rng.u() * (C.s1 - C.s0 + 1))); w.sv.push(rng.u()); }
+    w.tol = Math.exp(.05 + .18 * rng.n()); w.fade = rng.u(); w.guard = .5 + .5 * rng.u();
+    w.e = [rng.n(), rng.n()]; w.U = rng.n(); w.V = [rng.n(), rng.n()]; w.site = []; for (j = 0; j < 6; j++) w.site.push([rng.n(), rng.n(), rng.n()]);
+    return w;
+  }
+  var stormOf = {}; C.storms.forEach(function (s) { stormOf[s[0]] = s; });
+  /* share left after the heat and storms that come before time T (years after planting) */
+  function weather(c, m, w, T) {
+    var S = 1, worst = 0, j, sp = c.sp;
+    for (j = 0; j < 4; j++) {
+      var y = 2027 + j - c.t0, te = y + C.peakDay / 365, dhw = C.heat[w.hy[j]];
+      if (sp.heat50 && te > 0 && te <= T) {
+        var M = heatLoss(sp, dhw, w.tol), W = heatLoss(sp, worst, w.tol), loss = .5 * M + .5 * (M > W ? (M - W) / (1 - W) : 0); /* survivors of a hot summer are partly the tougher ones */
+        if (m.kind === 'seed') loss *= 1 - (1 - bredRisk((m.young || 0) + te)) * w.guard;
+        S *= 1 - loss; worst = Math.max(worst, dhw);
+      }
+      var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) S *= 1 - (m.storm[0] + w.sv[j] * (m.storm[1] - m.storm[0])) * (st[2] >= 64 ? 1 : .3); }
+    }
+    if (sp.fade) S *= Math.exp(-sp.fade * w.fade * T);
+    return S;
+  }
+  var A1 = Math.sqrt(1 - SITE), A2 = Math.sqrt(SITE), B1 = Math.sqrt(SHARED), B2 = Math.sqrt(1 - SHARED);
+  function siteA(c, w, arm, s) { var m = c.m[arm], q = w.site[s % 6]; return m.a + m.se * w.e[arm] - c.z * m.sd + m.sd * (A1 * (B1 * w.U + B2 * w.V[arm]) + A2 * (B1 * q[0] + B2 * q[1 + arm])); }
+  function alive(a, k, T) { return T <= 0 ? 1 : Math.exp(-Math.exp(a) * Math.pow(T, k)); }
+  function survivalAt(c, w, arm, s, T) { return alive(siteA(c, w, arm, s), c.m[arm].k, T) * weather(c, c.m[arm], w, T); }
+  /* what each method would do at an average Caye in this season: the answer the experiment is looking for */
+  function truth(c, w, arm, T) { var m = c.m[arm]; return alive(m.a + m.se * w.e[arm] - c.z * m.sd, m.k, T) * weather(c, m, w, T); }
+
+  function season(c, i, keep) {
+    var rng = new Rng(mix(20261222 + i * 7919)), w = draw(rng, c.d.record === 'all'), gen = genets(rng, c), S = [], s, q, y = [[0, 0], [0, 0]], n = [0, 0], cls = [0, 0], T = c.T;
+    for (s = 0; s < c.sites; s++) { var P = [0, 1].map(function (arm) { return T.map(function (t) { return survivalAt(c, w, arm, s, t); }); }); var v = site(rng, c, P, gen, keep); S.push(v); for (var a = 0; a < 2; a++) { n[a] += v.n[a]; for (q = 0; q < 2; q++) y[a][q] += v.alive[a][q]; } }
+    for (q = 0; q < 2; q++) { var hit = test(c, S, q); if (hit) cls[q] = hit === (truth(c, w, 0, T[q]) >= truth(c, w, 1, T[q]) ? 1 : -1) ? 1 : 2; }
+    return { y: [[y[0][0] / n[0], y[0][1] / n[0]], [y[1][0] / n[1], y[1][1] / n[1]]], cls: cls, w: w, S: keep ? S : null, extra: c.extra ? [c.control ? paired(join(S, 'pc')) : null, c.mixed ? paired(join(S, 'la')) : null] : null };
+  }
+  /* the hottest summer and the strongest storm a planting lives through before each check */
+  function events(c, w, q) { var T = c.T[q], o = { dhw: 0, kt: 0, heat: [], storms: [] }; for (var j = 0; j < 4; j++) { var y = 2027 + j - c.t0, te = y + C.peakDay / 365; if (te > 0 && te <= T) { o.dhw = Math.max(o.dhw, C.heat[w.hy[j]]); o.heat.push([2027 + j, C.y0 + w.hy[j], C.heat[w.hy[j]]]); } var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) { o.kt = Math.max(o.kt, st[2]); o.storms.push([2027 + j, st[1], st[0], st[2]]); } } } return o; }
+
+  /* the weather and luck of season i, without planting it */
+  function luck(c, i) { return draw(new Rng(mix(20261222 + i * 7919)), c.d.record === 'all'); }
+  /* survival through time across the first n seasons: [t, 10%, 25%, 50%, 75%, 90%] for each method */
+  function fan(c, n, k) {
+    var out = [[], []], tm = c.T[1], j, i, a, s, W = []; for (i = 0; i < n; i++) W.push(luck(c, i));
+    for (j = 0; j <= k; j++) { var t = tm * j / k; for (a = 0; a < 2; a++) { var v = new Float32Array(n); for (i = 0; i < n; i++) { var x = 0; for (s = 0; s < c.sites; s++) x += survivalAt(c, W[i], a, s, t); v[i] = x / c.sites; } v.sort(); out[a].push([t, v[Math.floor(.1 * n)], v[Math.floor(.25 * n)], v[n >> 1], v[Math.floor(.75 * n)], v[Math.floor(.9 * n)]]); } }
+    return out;
+  }
+  /* the middle season at each check if no extreme heat, storm or decline came: [[A check 1, A check 2], [B ...]] */
+  function calm(c, n) { return [0, 1].map(function (a) { return c.T.map(function (t) { var v = new Float32Array(n); for (var i = 0; i < n; i++) { var w = luck(c, i), x = 0; for (var s = 0; s < c.sites; s++) x += alive(siteA(c, w, a, s), c.m[a].k, t); v[i] = x / c.sites; } v.sort(); return v[n >> 1]; }); }); }
+  /* quick summary of many seasons, for comparing designs */
+  function quick(d, n, q) { var c = prep(d), r = 0, x = 0, i, ya = [], yb = []; for (i = 0; i < n; i++) { var s = season(c, i); if (s.cls[q] === 1) r++; else if (s.cls[q] === 2) x++; ya.push(s.y[0][q]); yb.push(s.y[1][q]); } var med = function (a) { a.sort(function (u, v) { return u - v; }); return a[n >> 1]; }; return { right: r / n, wrong: x / n, a: med(ya), b: med(yb) }; }
+
+  /* ---------- fixed survival, no weather: used for Figure 6 and for the smallest gap ---------- */
+  function power(c, p, n, seed) {
+    var rng = new Rng(seed || 20261222), h = 0, pc = 0, la = 0, k = { sites: c.sites, arr: c.arr, pieces: c.pieces, r: reps(c), bs: blockSize(c), control: c.arr === 'blocks' && c.control, mixed: c.arr === 'blocks' && c.mixed, parents: c.parents || 10, gsd: c.gsd || 0, patch: c.patch, m: [null, null], extra: c.arr === 'blocks' };
+    for (var i = 0; i < n; i++) { var S = [], g = genets(rng, k); for (var s = 0; s < c.sites; s++) { var e = c.between ? [c.between * rng.n(), c.between * .65 * rng.n()] : [0, 0]; S.push(site(rng, k, [[expit(logit(p[0]) + e[0] + e[1] / 2)], [expit(logit(p[1]) + e[0] - e[1] / 2)]], g)); } if (test(k, S, 0)) h++; if (k.control && paired(join(S, 'pc'))) pc++; if (k.mixed && paired(join(S, 'la'))) la++; }
+    return { diff: h / n, plant: k.control ? pc / n : null, mix: k.mixed ? la / n : null };
+  }
+  function naive(c, p, n) { var rng = new Rng(77), h = 0, k = { sites: c.sites, arr: c.arr, pieces: c.pieces, r: reps(c), bs: blockSize(c), parents: 10, gsd: 0, patch: c.patch, m: [null, null] }; for (var i = 0; i < n; i++) { var a = 0, b = 0; for (var s = 0; s < c.sites; s++) { var v = site(rng, k, [[p], [p]], [[0], [0]]); a += v.alive[0][0] / v.n[0] / c.sites; b += v.alive[1][0] / v.n[1] / c.sites; } var m = (a + b) / 2; if (Math.abs(a - b) / Math.sqrt(m * (1 - m) * 2 / (c.pieces * c.sites) + 1e-12) > 1.96) h++; } return h / n; }
+  /* how far below the better method the other must fall for the test to notice 8 times in 10, at typical Cayes */
+  function smallestGap(d, hi, n) { if (d.arr === 'pair' && d.sites < 2) return null; var c = { sites: d.sites, arr: d.arr, pieces: d.pieces, reps: d.reps, control: d.control, mixed: d.mixed, parents: d.parents, gsd: .5, patch: PATCH[d.patch], between: .85 }, f = function (q) { return power(c, [hi, q], n, 5).diff; }; if (hi < .08 || f(.01) < .8) return null; var lo = .01, up = hi; for (var i = 0; i < 6; i++) { var m = (lo + up) / 2; if (f(m) >= .8) lo = m; else up = m; } return { from: hi, to: lo }; }
+  function plots(d) { return d.sites * (d.arr === 'pair' ? 2 : d.arr === 'areas' ? 2 * reps(d) : reps(d) * blockSize(d)); }
+
+  root.SM = { MAT: MAT, SP: SP, T0: T0, CHECKS: CHECKS, Q: Q, PATCH: PATCH, NC: NC, NR: NR, checks: checks, curve: curve, heatLoss: heatLoss, method: method, prep: prep, season: season, events: events, luck: luck, fan: fan, calm: calm, survivalAt: survivalAt, truth: truth, quick: quick, power: power, naive: naive, smallestGap: smallestGap, reps: reps, maxReps: maxReps, blockSize: blockSize, plots: plots, Rng: Rng, mix: mix, tcrit: tcrit, draw: draw, stormOf: stormOf, site: site, genets: genets };
 })(typeof self !== 'undefined' ? self : globalThis);
