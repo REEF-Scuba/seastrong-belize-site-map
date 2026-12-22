@@ -4,6 +4,8 @@ Interactive map of candidate mangrove, seagrass and coral restoration sites in s
 
 **Open the map:** https://reef-scuba.github.io/seastrong-belize-site-map/
 
+**Planting planner:** https://reef-scuba.github.io/seastrong-belize-site-map/planner/
+
 ## Contents
 
 - **Clarity-screened sites R1 to R13.** Each site has a mangrove, seagrass and coral point, selected for water clear enough for repeated scuba-based work. The Sites tab lets you sort and filter them; the About tab in the map explains the scoring.

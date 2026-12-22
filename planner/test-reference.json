@@ -1,0 +1,189 @@
+{
+ "units_per_method_per_site": 60,
+ "nsim": 20000,
+ "seed": 20261221,
+ "units_60": {
+  "uniform": {
+   "plan": 0.75085,
+   "B_3areas": {
+    "sex_vs_asex": 0.6098
+   },
+   "D": {
+    "planting_vs_control": 0.85705,
+    "sex_vs_asex": 0.7681
+   },
+   "F": {
+    "planting_vs_control": 0.73455,
+    "layered_vs_mean": 0.7281,
+    "sex_vs_asex": 0.78245,
+    "layered_beats_both": 0.4406
+   },
+   "naive_false_pos": 0.069,
+   "three_cayes": {
+    "A": 0.99775,
+    "B": {
+     "planting_vs_control": 0.99995,
+     "sex_vs_asex": 0.99815
+    },
+    "C": {
+     "planting_vs_control": 0.9973,
+     "layered_vs_mean": 0.9973,
+     "sex_vs_asex": 0.99915,
+     "layered_beats_both": 0.9707
+    }
+   }
+  },
+  "moderate": {
+   "plan": 0.58055,
+   "B_3areas": {
+    "sex_vs_asex": 0.5056
+   },
+   "D": {
+    "planting_vs_control": 0.8272,
+    "sex_vs_asex": 0.7269
+   },
+   "F": {
+    "planting_vs_control": 0.6909,
+    "layered_vs_mean": 0.69675,
+    "sex_vs_asex": 0.74965,
+    "layered_beats_both": 0.3957
+   },
+   "naive_false_pos": 0.13025,
+   "three_cayes": {
+    "A": 0.98215,
+    "B": {
+     "planting_vs_control": 0.9995,
+     "sex_vs_asex": 0.9961
+    },
+    "C": {
+     "planting_vs_control": 0.9953,
+     "layered_vs_mean": 0.99635,
+     "sex_vs_asex": 0.9976,
+     "layered_beats_both": 0.95655
+    }
+   }
+  },
+  "strong": {
+   "plan": 0.34935,
+   "B_3areas": {
+    "sex_vs_asex": 0.32635
+   },
+   "D": {
+    "planting_vs_control": 0.73235,
+    "sex_vs_asex": 0.61495
+   },
+   "F": {
+    "planting_vs_control": 0.59725,
+    "layered_vs_mean": 0.59375,
+    "sex_vs_asex": 0.66465,
+    "layered_beats_both": 0.30545
+   },
+   "naive_false_pos": 0.2562,
+   "three_cayes": {
+    "A": 0.8594,
+    "B": {
+     "planting_vs_control": 0.9957,
+     "sex_vs_asex": 0.98085
+    },
+    "C": {
+     "planting_vs_control": 0.98275,
+     "layered_vs_mean": 0.98345,
+     "sex_vs_asex": 0.9923,
+     "layered_beats_both": 0.89605
+    }
+   }
+  }
+ },
+ "units_120": {
+  "uniform": {
+   "plan": 0.90425,
+   "B_3areas": {
+    "sex_vs_asex": 0.83875
+   },
+   "D": {
+    "planting_vs_control": 0.8636,
+    "sex_vs_asex": 0.92475
+   },
+   "F": {
+    "planting_vs_control": 0.73075,
+    "layered_vs_mean": 0.7326,
+    "sex_vs_asex": 0.95125,
+    "layered_beats_both": 0.4355
+   },
+   "naive_false_pos": 0.08335,
+   "three_cayes": {
+    "A": 1.0,
+    "B": {
+     "planting_vs_control": 0.9999,
+     "sex_vs_asex": 1.0
+    },
+    "C": {
+     "planting_vs_control": 0.99745,
+     "layered_vs_mean": 0.9974,
+     "sex_vs_asex": 1.0,
+     "layered_beats_both": 0.9716
+    }
+   }
+  },
+  "moderate": {
+   "plan": 0.69565,
+   "B_3areas": {
+    "sex_vs_asex": 0.6587
+   },
+   "D": {
+    "planting_vs_control": 0.8286,
+    "sex_vs_asex": 0.8904
+   },
+   "F": {
+    "planting_vs_control": 0.69085,
+    "layered_vs_mean": 0.69155,
+    "sex_vs_asex": 0.9287,
+    "layered_beats_both": 0.39585
+   },
+   "naive_false_pos": 0.20015,
+   "three_cayes": {
+    "A": 0.99795,
+    "B": {
+     "planting_vs_control": 0.99965,
+     "sex_vs_asex": 0.99995
+    },
+    "C": {
+     "planting_vs_control": 0.9955,
+     "layered_vs_mean": 0.9959,
+     "sex_vs_asex": 1.0,
+     "layered_beats_both": 0.95825
+    }
+   }
+  },
+  "strong": {
+   "plan": 0.38745,
+   "B_3areas": {
+    "sex_vs_asex": 0.3944
+   },
+   "D": {
+    "planting_vs_control": 0.7276,
+    "sex_vs_asex": 0.77855
+   },
+   "F": {
+    "planting_vs_control": 0.59875,
+    "layered_vs_mean": 0.59455,
+    "sex_vs_asex": 0.8511,
+    "layered_beats_both": 0.309
+   },
+   "naive_false_pos": 0.37995,
+   "three_cayes": {
+    "A": 0.9223,
+    "B": {
+     "planting_vs_control": 0.99695,
+     "sex_vs_asex": 0.9979
+    },
+    "C": {
+     "planting_vs_control": 0.98385,
+     "layered_vs_mean": 0.98195,
+     "sex_vs_asex": 0.9998,
+     "layered_beats_both": 0.8965
+    }
+   }
+  }
+ }
+}
