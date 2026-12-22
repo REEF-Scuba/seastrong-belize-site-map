@@ -39,7 +39,10 @@ Our assumptions:
 - heat curves for mountainous star coral and the brooding corals
 - how patchy the ground is
 - how far Belize’s corals differ from Florida’s in heat tolerance (a small random shift each season), and how much tougher the survivors of a hot summer are (halfway between no effect and full selection)
-- bred staghorn behaves like bred elkhorn, and rooted mangrove branches like nursery seedlings, with much wider doubt
+- rooted red mangrove branches: none of 110 cuttings lived in the one study we found that planted them (Elster and Perdomo 1999). We leave room for better-rooted plants, so a typical planting keeps 13% after a year, with wide doubt
+- rooted white mangrove branches: between the two field groups in that study and nursery seedlings
+- bred staghorn: the first 16 months come from Florida (Henry et al. 2021). Later years take the shape of the fragment curve, and the advantage in heat comes from other bred corals (Miller et al. 2024)
+- planted turtle grass seedlings do as well as seedlings that settle by themselves (Whitfield et al. 2004, Kaldy and Dunton 1999)
 - bred corals lose 1.6% a year. None of the 43 followed died, so this is a cautious upper bound
 
 ## Checks

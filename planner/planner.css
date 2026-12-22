@@ -112,7 +112,7 @@ table.num{min-width:760px}table.num td{font-size:14px;line-height:1.4}table{bord
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:80;white-space:nowrap}.toast.on{opacity:1;transform:translate(-50%,0)}
 
 @media(max-width:1020px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.duo,.design,.tell .duo2{grid-template-columns:minmax(0,1fr)}.how .howgrid{grid-template-columns:1fr}.stud{columns:1}}
-@media(max-width:760px){:root{--g:50px}
+@media(max-width:760px){:root{--g:50px}#p3 table th:nth-child(3),#p3 table td:nth-child(3){display:none}
 .top.has .crumbs{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px);mask-image:linear-gradient(90deg,transparent 0,#000 22px)}
 .wrap{padding:0 16px}.top-in{padding:6px 12px;gap:8px;min-height:54px}.brand span{display:none}.brand img{width:32px;height:37px}.top:not(.has) .brand span{display:inline}.crumbs button{padding:4px 8px}.btn.ghost#share{padding:6px 12px;font-size:14px}
 .intro{padding-top:26px;padding-bottom:18px}.zones span{font-size:15px;padding:7px 14px 7px 11px}
