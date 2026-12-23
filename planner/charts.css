@@ -1,0 +1,31 @@
+/* Text, rings and states inside the graphs drawn by charts.js. Load after planner.css. */
+svg.ch{display:block;width:100%;height:auto;overflow:visible}
+svg.ch text{font:500 13px/1 Inter,system-ui,sans-serif;fill:#4a606d;stroke:none;letter-spacing:0;pointer-events:none}
+svg.ch text.i{fill:#0b2a3c}
+svg.ch text.s{fill:#0b2a3c;font-weight:600}
+svg.ch text.b{fill:#0b2a3c;font-weight:650}
+svg.ch text.z{font-size:12px}
+svg.ch tspan.q{fill:#4a606d;font-weight:500}
+/* a white edge keeps a label readable where it crosses a line or a tint */
+svg.ch text.halo{paint-order:stroke;stroke:#fff;stroke-width:4.5px;stroke-linejoin:round}
+
+/* marks with a tooltip: an ink ring around a point, a light wash behind a bar or a row, an upright line in a graph over time */
+svg.ch .pt{outline:none}
+svg.ch .m{transition:stroke .15s}
+svg.ch .pt:not(.area):hover .m,svg.ch .pt:not(.area):focus-visible .m{stroke:#0b2a3c;stroke-width:2.6px}
+svg.ch .pt.area>:first-child{transition:fill .15s}
+svg.ch .pt.area:hover>:first-child{fill:rgba(11,42,60,.06)}
+svg.ch .pt.area:focus-visible>:first-child{fill:rgba(11,42,60,.06);stroke:#0b2a3c;stroke-width:2px}
+svg.ch .tb{outline:none}
+svg.ch .tb[data-tip]{cursor:help}
+svg.ch .tb[data-tip]:hover>:first-child{fill:rgba(11,42,60,.08)}
+svg.ch .tb:focus-visible>:first-child{stroke:#0b2a3c;stroke-width:2px}
+svg.ch .hair{opacity:0;pointer-events:none}
+svg.ch .pt:hover .hair,svg.ch .pt:focus-visible .hair{opacity:.75}
+
+/* three small bars for the strength of the evidence, at the height of the text around them and in its color */
+svg.trust{display:inline-block;width:auto;height:1em;vertical-align:-.12em;overflow:visible;margin:0 .1em;border-radius:3px}
+svg.trust[data-tip]{cursor:help}
+
+/* key entries drawn by CHART.key */
+svg.kg{flex:none;display:block}

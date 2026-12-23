@@ -1,16 +1,23 @@
-/* Runs the seasons away from the page, so nothing freezes. */
-importScripts('climate.js', 'model.js');
-var stop = 0;
+/* Does the simulated runs away from the page, so nothing freezes. */
+importScripts('climate.js?v=20261223', 'model.js?v=20261223', 'grow.js?v=20261223');
+var stop = 0, last = 0; /* stop: runs up to this number are out of date. last: the newest life-cycle request */
 onmessage = function (e) {
   var m = e.data; if (m.k === 'stop') { stop = m.id; return; }
   if (m.k === 'run') {
-    var c = SM.prep(m.d), N = m.n, B = 100, i, j, ex = [0, 0], base = 0;
+    var c = SM.prep(m.d), N = m.n, B = 100, i, j, ex = [0, 0], no = [[0, 0], [0, 0]], base = 0;
     (function batch() {
       if (stop >= m.id) return; var y = new Float32Array(B * 4), cls = new Uint8Array(B * 2), wx = new Float32Array(B * 4);
-      for (j = 0; j < B; j++) { i = base + j; var s = SM.season(c, i), a = SM.events(c, s.w, 0), b = SM.events(c, s.w, 1); y[j * 4] = s.y[0][0]; y[j * 4 + 1] = s.y[0][1]; y[j * 4 + 2] = s.y[1][0]; y[j * 4 + 3] = s.y[1][1]; cls[j * 2] = s.cls[0]; cls[j * 2 + 1] = s.cls[1]; wx[j * 4] = a.dhw; wx[j * 4 + 1] = b.dhw; wx[j * 4 + 2] = a.kt; wx[j * 4 + 3] = b.kt; if (s.extra) { if (s.extra[0] === 1) ex[0]++; if (s.extra[1] === 1) ex[1]++; } }
+      for (j = 0; j < B; j++) { i = base + j; var s = SM.season(c, i), a = SM.events(c, s.w, 0), b = SM.events(c, s.w, 1); y[j * 4] = s.y[0][0]; y[j * 4 + 1] = s.y[0][1]; y[j * 4 + 2] = s.y[1][0]; y[j * 4 + 3] = s.y[1][1]; cls[j * 2] = s.cls[0]; cls[j * 2 + 1] = s.cls[1]; wx[j * 4] = a.dhw; wx[j * 4 + 1] = b.dhw; wx[j * 4 + 2] = a.kt; wx[j * 4 + 3] = b.kt; for (var z = 0; z < 4; z++) if (s.none[z >> 1][z % 2]) no[z >> 1][z % 2]++; if (s.extra) { if (s.extra[0] === 1) ex[0]++; if (s.extra[1] === 1) ex[1]++; } }
       postMessage({ k: 'part', id: m.id, from: base, y: y, cls: cls, wx: wx }, [y.buffer, cls.buffer, wx.buffer]); base += B;
-      if (base < N) setTimeout(batch, 0); else { postMessage({ k: 'done', id: m.id, extra: c.extra ? [c.control ? ex[0] / N : null, c.mixed ? ex[1] / N : null] : null }); postMessage({ k: 'fan', id: m.id, f: SM.fan(c, 2000, 47), calm: SM.calm(c, 1500) }); }
+      if (base < N) { setTimeout(batch, 0); return; }
+      postMessage({ k: 'done', id: m.id, none: no.map(function (r) { return r.map(function (v) { return v / N; }); }), extra: c.extra ? [c.control ? ex[0] / N : null, c.mixed ? ex[1] / N : null] : null });
+      postMessage({ k: 'fan', id: m.id, f: SM.fan(c, N, 47), calm: SM.calm(c, 1500), area: GROW.area(c, 1500, 40), breed: GROW.breeders(c, 1500, GROW.lastSeason(c)) });
     })();
   }
+  /* one design change at a time, on the same runs */
   if (m.k === 'alts') { (function next(i) { if (i >= m.list.length || stop >= m.id) { if (i >= m.list.length) { var g = SM.smallestGap(m.d, m.hi, 500); postMessage({ k: 'gap', id: m.id, g: g }); setTimeout(function () { if (stop < m.id) postMessage({ k: 'naive', id: m.id, v: SM.naive({ sites: m.d.sites, arr: m.d.arr, pieces: m.d.pieces, reps: m.d.reps, control: m.d.control, mixed: m.d.mixed, patch: SM.PATCH[m.d.patch] }, m.p, 1500) }); }, 0); } return; } postMessage({ k: 'alt', id: m.id, i: i, r: SM.quick(m.list[i], m.n, m.q) }); setTimeout(function () { next(i + 1); }, 0); })(0); }
+  /* one assumption at a time, at its low and its high end */
+  if (m.k === 'assume') { (function next(i) { if (i >= m.list.length || stop >= m.id) return; postMessage({ k: 'assume', id: m.id, i: i, lo: m.list[i][0] ? SM.summary(m.list[i][0], m.n) : null, hi: m.list[i][1] ? SM.summary(m.list[i][1], m.n) : null }); setTimeout(function () { next(i + 1); }, 0); })(0); }
+  /* the decades after the project */
+  if (m.k === 'life') { last = m.req; var cl = SM.prep(m.d); postMessage({ k: 'life', id: m.id, req: m.req, f: GROW.project(cl, m.o, m.n) }); setTimeout(function () { if (last === m.req && stop < m.id) postMessage({ k: 'hold', id: m.id, req: m.req, v: GROW.hold(cl, m.o, 160) }); }, 30); }
 };

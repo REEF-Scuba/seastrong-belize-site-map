@@ -1,0 +1,129 @@
+/* SEASTRONG planting planner: what happens to the ones that live. Growth, reproduction and the life cycle.
+   Works on top of model.js, with the same draws. Used by the page, the worker and the tests.
+
+   Size.        Every survivor has a size that depends on the time since planting. SIZE holds the measured growth.
+                Corals: diameter in cm. Living area = pi/4 * diameter^2 * share of the colony alive.
+                Mangroves: height in m. Crown width = 10^(1.077 * log10(height) - 0.558), Price et al. 2024. Canopy = pi/4 * width^2.
+   Breeding.    The share of survivors able to reproduce rises with size, and for elkhorn and red mangrove with age as well.
+   Life cycle.  Each year a cohort loses what the survival curve, the summer and the storms take. Breeding colonies may add
+                new corals, and colonies may add broken pieces that take hold. Both start at zero for new corals, because
+                most sources describe natural recruitment as close to none. */
+(function (root) {
+  'use strict';
+  var SM = root.SM, C = root.CLIMATE;
+  var gom = function (a, b, c) { return function (d) { return a * Math.exp(-b * Math.exp(-c * d)); }; }, reef = gom(50.88, 1.363, .0017), hard = gom(35.4, .926, .003);
+  var stag = function (t) { return (reef(t * 365) + hard(t * 365)) / 2; };
+  var step = function (inc, t) { var s = 0, i = 0; for (; i + 1 <= t; i++) s += inc[Math.min(i, inc.length - 1)]; return s + (t - i) * inc[Math.min(i, inc.length - 1)]; };
+  var along = function (v, t) { var i = Math.min(v.length - 1, Math.floor(t)), j = Math.min(v.length - 1, i + 1); return v[i] + (v[j] - v[i]) * Math.min(1, t - Math.floor(t)); };
+  var LIVE = [1, .9, .834, .605, .503];
+  /* red mangrove: 0.24 m at planting, 0.22 m in the first year (San Andres), then 0.40 m a year (what is left to reach 1.9 m after 4.6 years in Florida) */
+  var tree = function (t, g) { return .24 + (t < 1 ? .22 * t : .22 + .4 * (t - 1)) * g; };
+  /* d(t, g): size of a survivor t years after planting. g: growth factor of the run (1 = typical), log spread sd. live: share of the colony alive. */
+  var SIZE = {
+    elkBred: { kind: 'coral', d: function (t, g) { return 6.7 + 6.72 * t * g; }, live: [.93], sd: .25 },
+    elkFrag: { kind: 'coral', d: function (t, g) { return 10 + step([1.7, 2.7, 4.2, 6.5, 6.9], t) * g; }, live: [.93], sd: .35 },
+    elkSettle: { kind: 'coral', d: function (t, g) { return .1 + (t < 2.4 ? 2.6 * t : 2.6 * 2.4 + 6.72 * (t - 2.4)) * g; }, live: [.93], sd: .35 },
+    /* Ware et al. 2020: the curve is entered at the size when planted, about 15 cm for nursery colonies. Bred ones were planted at 2 to 7 cm and gained about 4 cm a year
+       over 16 months (Henry et al. 2021). From 15 cm on they are taken to follow the nursery colonies. */
+    stagFrag: { kind: 'coral', d: function (t, g) { return 15 + (stag(t + .12) - stag(.12)) * g; }, live: LIVE, sd: .35 },
+    stagBred: { kind: 'coral', d: function (t, g) { var t1 = 10.3 / (4 * g); return t < t1 ? 4.7 + 4 * t * g : 15 + (stag(t - t1 + .12) - stag(.12)) * g; }, live: LIVE, sd: .4 },
+    redProp: { kind: 'tree', d: function (t, g) { return tree(t, g); }, sd: .45, old: 0 },
+    redNurs: { kind: 'tree', d: function (t, g) { return tree(.75, 1) + (tree(t + .75, g) - tree(.75, g)); }, sd: .45, old: .75 }
+  };
+  function has(k) { return !!SIZE[k]; }
+  /* living area or canopy of one survivor, in square meters */
+  function sqm(k, t, g) { var z = SIZE[k], d = z.d(t, g === undefined ? 1 : g); if (z.kind === 'tree') { var w = Math.pow(10, 1.077 * Math.log(d) / Math.LN10 - .558); return Math.PI / 4 * w * w; } return Math.PI / 4 * d * d * along(z.live, t) / 1e4; }
+  function factor(k, z) { return Math.exp(SIZE[k].sd * z); }
+
+  /* Share of survivors able to reproduce, t years after planting.
+     Elkhorn: none under 16 cm, 53% at 37 cm (Mendoza Quiroz et al. 2023), in a straight line. Bred corals not before four years of age and,
+     when planted at three, not before three years on the reef (in Curacao they were planted at one and spawned at four, Chamberland et al. 2016). Fragments not before 4.3 years on the reef:
+     planted ones first spawned after 52 to 62 months in Florida and after about 60 in Belize (Williams et al. 2023).
+     A stand planted in 2016 is shown spawning from 2020 on (Muller et al. 2026), which fits.
+     Staghorn: none at 26 cm across, reached a year after planting, and all at 41 cm. A nursery colony gets halfway in two years (Schopmeyer et al. 2017, as cited).
+     Red mangrove: from three years of age, half at four and all at six (Farnsworth et al. 1996), if tall enough: none at 0.7 m, all at 1.3 m (Gill and Tomlinson 1969 give about 1 m). */
+  function fertile(k, t, g) {
+    if (!SIZE[k]) return 0; var d = SIZE[k].d(t, g === undefined ? 1 : g), sp = SM.MAT[k].sp, lim = function (v) { return Math.max(0, Math.min(1, v)); };
+    if (sp === 'elk') return t >= { elkFrag: 4.3, elkBred: 3, elkSettle: 4 }[k] ? lim((d - 16) / 21 * .53) : 0;
+    if (sp === 'stag') return lim((d - 26) / 15);
+    if (sp === 'red') { var age = t + SIZE[k].old; return (age < 4 ? lim((age - 3) / 2) : lim(.5 + (age - 4) / 4)) * lim((d - .7) / .6); }
+    return 0;
+  }
+
+  var q5 = function (v) { v.sort(function (a, b) { return a - b; }); var n = v.length; return [.1, .25, .5, .75, .9].map(function (p) { return v[Math.min(n - 1, Math.floor(p * n))]; }); };
+  function mean(c, w, a, t) { var x = 0; for (var s = 0; s < c.sites; s++) x += SM.survivalAt(c, w, a, s, t); return x / c.sites; }
+  function gz(w, a) { return Math.sqrt(.5) * w.g[0] + Math.sqrt(.5) * (a ? -w.g[1] : w.g[1]); }
+  /* square meters of living coral or canopy per 100 planted, through time: [[t, 10%, 25%, 50%, 75%, 90%] ...] for each method; null where growth has not been worked out */
+  function area(c, n, k) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var out = [], j, i; for (j = 0; j <= k; j++) { var t = c.T[1] * j / k, v = []; for (i = 0; i < n; i++) { var w = SM.luck(c, i); v.push(100 * mean(c, w, a, t) * sqm(key, t, factor(key, gz(w, a)))); } out.push([t].concat(q5(v))); } return out; }); }
+  /* how many of 100 planted are able to breed at time t: [10%, 25%, 50%, 75%, 90%] */
+  function breeders(c, n, t) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var v = []; for (var i = 0; i < n; i++) { var w = SM.luck(c, i); v.push(100 * mean(c, w, a, t) * fertile(key, t, factor(key, gz(w, a)))); } return q5(v); }); }
+
+  /* the last breeding season before the project ends, in years after planting: late August for corals, late October for mangroves */
+  function lastSeason(c) { return (c.sp.eco === 'coral' ? 2030.64 : 2030.82) - c.t0; }
+  /* Share killed in each of the last 12 summers, at a Caye drawn at random: [{ year, heat, m: [[10%, 50%, 90%], ...] }] */
+  function toll(c, n) {
+    var sp = c.sp, H = C.heat.length; if (!sp.heat50) return null; var rows = [];
+    for (var y = H - 12; y < H; y++) rows.push({ year: C.y0 + y, heat: C.heat[y], m: c.m.map(function (m) { var v = []; for (var i = 0; i < n; i++) { var w = SM.luck(c, i), adv = m.kind === 'seed' ? SM.advantage(sp, w.adv, c.tw) * SM.fading((m.young || 0) + 1) : 0; v.push(SM.heatLoss(sp, C.heat[y], SM.tolerance(c, w, i % 6), adv)); } v.sort(function (a, b) { return a - b; }); return [v[Math.floor(.1 * n)], v[n >> 1], v[Math.floor(.9 * n)]]; }) });
+    return rows;
+  }
+  /* Mortality by heat: typical reef, and the range that holds four reefs in five. kind: 'clone' or 'seed' */
+  function dose(spKey, kind, n) {
+    var sp = SM.SP[spKey], r = new SM.Rng(90), Z = [], i, x, o = { mid: [], lo: [], hi: [] }; for (i = 0; i < n; i++) Z.push([r.n(), r.n(), r.n()]);
+    for (x = 0; x <= 22; x += .5) { var v = Z.map(function (z) { return SM.heatLoss(sp, x, sp.lt[0] + z[0] * sp.lt[1] + z[1] * sp.reef, kind === 'seed' ? SM.advantage(sp, z[2]) : 0); }).sort(function (a, b) { return a - b; }); o.mid.push([x, v[n >> 1]]); o.lo.push([x, v[Math.floor(.1 * n)]]); o.hi.push([x, v[Math.floor(.9 * n)]]); }
+    return o;
+  }
+
+  /* ---------- the life cycle ----------
+     o: births (new corals or seedlings a year old, for every 100 breeding ones, each year), pieces (broken pieces that take hold, for every 100 colonies, each year),
+     tough (heat tolerance as a multiple of today's), years. Returns numbers per 100 planted in March of each year. */
+  var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' };
+  function lives(k, t0, t1, a, kk) { return SM.alive(a, kk, t1) / SM.alive(a, kk, t0); }
+  function one(c, a, i, o) {
+    var w = SM.luck(c, i), key = c.d.arms[a], m = c.m[a], sp = c.sp, spk = m.sp, rng = new SM.Rng(SM.mix(4401 + i * 613)), Y = o.years, out = [], s, y, L = C.heat.length, tl = Math.log(o.tough || 1), g = factor(key, gz(w, a));
+    var heat = [], st = [], H0 = c.d.record === 'all' ? 0 : L - 12, nH = L - H0, k = 0; for (y = 0; y < Y; y++) { if (y < 4) heat.push(C.heat[w.hy[y]]); else { if (y % 4 === 0) k = Math.floor(rng.u() * nH); heat.push(C.heat[H0 + (k + y % 4) % nH]); } st.push(y < 4 ? [SM.stormOf[w.st[y]], w.sv[y]] : [SM.stormOf[C.s0 + Math.floor(rng.u() * (C.s1 - C.s0 + 1))], rng.u()]); }
+    var fm = FRAG[spk] ? SM.MAT[FRAG[spk]] : null, nk = NEW[spk], nm = nk ? SM.MAT[nk] : null, tot = new Float64Array(Y + 1);
+    for (s = 0; s < c.sites; s++) {
+      var at = SM.siteA(c, w, a, s), lt = SM.tolerance(c, w, s) + tl, adv0 = SM.advantage(sp.adv ? sp : { adv: [0, 0] }, w.adv, c.tw), co = [{ n: 100, t: 0, kind: 0, passed: 0 }]; tot[0] += 100;
+      for (y = 0; y < Y; y++) {
+        var add = 0, bits = 0, storm = st[y][0], sum = 0;
+        for (var j = 0; j < co.length; j++) {
+          var q = co[j], base, age, ad = 0, size, own = m;
+          if (q.kind === 0) { base = lives(key, q.t, q.t + 1, at, m.k); age = (m.young || 0) + q.t + .6; ad = m.kind === 'seed' ? adv0 * SM.fading(age) : 0; size = fertile(key, q.t + .4, g); }
+          else if (q.kind === 1) { own = nm; base = lives(nk, q.t, q.t + 1, nm.a, nm.k); ad = adv0 * SM.fading(q.t + .6); size = fertile(nk, q.t + .4, g); }
+          else { own = fm; base = lives(FRAG[spk], q.t, q.t + 1, fm.a, fm.k); size = fertile(FRAG[spk], q.t + .4, g); }
+          bits += q.n; add += q.n * size;
+          var M = sp.heat50 ? SM.heatLoss(sp, heat[y], lt, ad) : 0, kill = .5 * M + .5 * (M > q.passed ? (M - q.passed) / (1 - q.passed) : 0);
+          q.n *= base * (1 - kill) * (storm ? 1 - SM.stormLoss(own, st[y][1], storm[2], q.t + .5) : 1); q.passed = Math.max(q.passed, M); q.t++; sum += q.n;
+        }
+        if (o.births && nk) { co.push({ n: add * o.births / 100, t: 1, kind: 1, passed: 0 }); sum += add * o.births / 100; }
+        if (o.pieces && fm) { co.push({ n: bits * o.pieces / 100, t: 0, kind: 2, passed: 0 }); sum += bits * o.pieces / 100; }
+        co = co.filter(function (x) { return x.n > 1e-6; }); tot[y + 1] += Math.min(sum, 1e5);
+      }
+    }
+    for (y = 0; y <= Y; y++) out.push(tot[y] / c.sites); return out;
+  }
+  function project(c, o, n) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var R = [], i, y, out = []; for (i = 0; i < n; i++) R.push(one(c, a, i, o)); for (y = 0; y <= o.years; y++) out.push([c.t0 + y].concat(q5(R.map(function (r) { return r[y]; })))); return out; }); }
+  /* the number of yearly new corals per 100 breeding colonies at which half of the runs hold their number or gain over the last ten years; null if even 2,000 are too few */
+  function hold(c, o, n) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var up = function (b) { var g = 0; for (var i = 0; i < n; i++) { var r = one(c, a, i, Object.assign({}, o, { births: b })); if (r[o.years] >= r[o.years - 10] && r[o.years] > .5) g++; } return g / n; }; if (up(0) >= .5) return 0; if (up(2000) < .5) return null; var lo = 0, hi = 2000; for (var j = 0; j < 11; j++) { var m = (lo + hi) / 2; if (up(m) >= .5) hi = m; else lo = m; } return hi; }); }
+
+  /* ---------- the life cycle by size, for the diagram ----------
+     Yearly shares for a typical planting: s survival in a calm year, up and stay by the usual formula for a stage of fixed length (Crouse et al. 1987).
+     year: { heat: °C-weeks, storm: 0..1 share taken by a storm } changes them for one kind of year. */
+  var CUT = { elk: [16, 40], stag: [17, 45] };
+  /* Measured where a study followed wild colonies. Staghorn: 300 colonies at two sites in Puerto Rico, 2011 to 2013, no storm and no bleaching, both years pooled
+     (Mercado-Molina et al. 2015). Classes by total length of living branches. Moves over two classes are added to the nearest one. */
+  var WILD = { stag: [['Small', 'under 1 m of branch', .407, .274, null, .319, .5], ['Medium', '1 to 2.5 m of branch', .32, .233, .286, .16, 2], ['Large', 'over 2.5 m of branch', .526, null, .343, .131, 4]] };
+  function when(f, v) { for (var t = 0; t < 40; t += .02) if (f(t) >= v) return t; return 40; }
+  function stages(c, a, year) {
+    var key = c.d.arms[a], m = c.m[a]; if (!SIZE[key]) return null; var spk = m.sp, y = year || {}, lt = c.sp.heat50 ? c.sp.lt[0] : 0, out;
+    var left = function (age, i) { var ad = m.kind === 'seed' && c.sp.adv ? c.sp.adv[0] * SM.fading((m.young || 0) + age) : 0, M = c.sp.heat50 && y.heat ? SM.heatLoss(c.sp, y.heat, lt, ad) : 0; return (1 - M) * (y.storm ? 1 - SM.stormLoss(m, .5, 100, age) : 1); };
+    if (WILD[spk]) return WILD[spk].map(function (z, i) { var k = left(z[6], i); return { name: z[0], size: z[1], stay: z[2] * k, up: z[3] === null ? null : z[3] * k, down: z[4] === null ? null : z[4] * k, die: 1 - (1 - z[5]) * k }; });
+    var share = function (p, d) { if (d <= 1) return [0, p]; var pd = Math.pow(p, d), up = pd * (1 - p) / (1 - pd); return [p - up, up]; };
+    if (spk === 'red') out = [['Seedling', 'over one year old, under 1 m', .95, 1.35, 2], ['Sapling', '1 m to first flowers', .95, 1.65, 4], ['Tree', 'flowering', .98, 0, 8]];
+    else { var f = spk === 'stag' ? function (t) { return reef(t * 365); } : function (t) { return SIZE[key].d(t, 1); }, t1 = when(f, CUT[spk][0]), t2 = when(f, CUT[spk][1]), sv = function (x, z) { return Math.pow(SM.alive(m.a, m.k, z) / SM.alive(m.a, m.k, x), 1 / (z - x)); };
+      out = [['Small', 'under ' + CUT[spk][0] + ' cm across', sv(0, Math.max(1, t1)), t1, .5], ['Medium', CUT[spk][0] + ' to ' + CUT[spk][1] + ' cm across', sv(t1, t2), t2 - t1, (t1 + t2) / 2], ['Large', 'over ' + CUT[spk][1] + ' cm across', sv(t2, t2 + 3), 0, t2 + 1]]; }
+    return out.map(function (z, i) { var k = left(z[4], i), sh = i === 2 ? [z[2], 0] : share(z[2], z[3]); return { name: z[0], size: z[1], stay: sh[0] * k, up: i === 2 ? null : sh[1] * k, down: null, die: 1 - (sh[0] + sh[1]) * k }; });
+  }
+
+  root.GROW = { stages: stages, WILD: WILD, lastSeason: lastSeason, SIZE: SIZE, has: has, sqm: sqm, fertile: fertile, factor: factor, area: area, breeders: breeders, toll: toll, dose: dose, project: project, hold: hold, one: one, stag: stag, live: LIVE };
+})(typeof self !== 'undefined' ? self : globalThis);

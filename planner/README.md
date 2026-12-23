@@ -1,57 +1,83 @@
 # SEASTRONG planting planner
 
-Plan a planting in Belize one decision at a time: ecosystem, species, method, date, layout. The studies sit beside each choice. The design is then planted 4,000 times through real summers and real storms, and the page shows what it would be likely to teach you.
+A simulation model for restoration plantings of mangroves, seagrass and corals in southern Belize. A design is narrowed one decision at a time: ecosystem, species, method, date and layout, with the studies beside each choice. It is then planted 4,000 times through summers and storms from the record. The page shows what the experiment could detect, how much would survive, how much living area it would hold, when it could first reproduce, and what the result depends on.
 
-Plain HTML, CSS and JavaScript. No build step, no outside requests, no tracking. A plan is saved in the link.
+Working draft, December 2026. Not yet peer reviewed.
+
+Plain HTML, CSS and JavaScript. No build step, no outside requests, no tracking. A design is saved in the link.
 
 ## Files
 
 | File | What it holds |
 |---|---|
-| `index.html`, `planner.css` | The page shell and its look |
+| `index.html`, `planner.css`, `charts.css` | The page shell and its look |
 | `app.js` | The nine steps, results, saving and links |
-| `model.js` | The simulation. Used by the page, the worker and the tests |
-| `worker.js` | Runs the seasons in the background |
-| `evidence.js` | Every study, species and method, with the points drawn on the charts |
+| `model.js` | Survival, heat, storms, layouts and the statistical tests. Used by the page, the worker and the tests |
+| `grow.js` | Growth, living area, breeding, life cycle and the projection to 2047 |
+| `worker.js` | Runs the simulation in the background |
+| `evidence.js` | Every study, species and method, the points drawn on the graphs, and how far each value can be trusted |
+| `rates.csv`, `rates.js` | The shared table of rates, as a file to download and as the page shows it |
 | `story.js` | The text for ecosystems, species and layouts |
 | `climate.js` | Yearly heat at the Snake Cayes (1985 to 2026) and storms within 100 km (1951 to 2026) |
 | `portmap.js` | Habitat maps for step 1 |
-| `art.js`, `charts.js`, `trail.js`, `run.js` | Drawings, charts, the line between decisions, the 4,000 lights |
+| `art.js`, `charts.js`, `trail.js`, `run.js` | Drawings, graphs, the line between decisions, the 4,000 lights |
 | `test.js`, `test-reference.json` | `node test.js` checks the model |
 
-## One simulated season
+## One simulated run
 
-1. Draw how well each method really does. Survival without extreme weather is `S(t) = exp(-exp(a) * t^k)`, with `t` in years. `se` is how unsure we are of the typical planting and `sd` is how much plantings differ. Both act on `a`.
-2. Draw four summers as a run from the heat record and four storm seasons from the storm record.
-3. Draw the Cayes. Half of the spread between plantings is between Cayes and half between seasons. The two methods share 70% of it at a Caye, as they did in Lewis et al. 2025.
-4. Plant every piece in a patchy 25 by 20 m site and count who is alive on 29 February 2028 and 28 February 2031. If the first check would come before about five months, it moves to one year after planting.
-5. Run the test that fits the layout at the 5% level. An answer is right when it names the method that would do better at an average Caye in that season.
+1. Draw how well each method does. Survival without extreme heat or storms is `S(t) = exp(-exp(a) * t^k)`, with `t` in years. At `k = 1` the yearly risk stays the same. Under 1 it falls with time, above 1 it rises. `se` is the uncertainty of the median planting and `sd` is how much plantings differ. Both act on `a`.
+2. Draw four summers in sequence from the heat record and four storm seasons from the storm record. The default is the last 12 summers. They form a ring, with 2015 after 2026, so that each summer is used equally often. Three of the 12 sequences therefore never happened. With only the nine that did, bred elkhorn planted in March 2027 would stand at 13% in place of about 15% at the last check, and the power there would be 63% in place of 64%.
+3. Draw the Cayes. Half of the spread between plantings lies between Cayes and half between runs. The two methods share 70% of it at a Caye, as they did in Lewis et al. 2025. For corals each Caye also draws how much heat its corals bear at the same satellite reading.
+4. Plant every piece in a patchy 25 by 20 m site and count the survivors on 29 February 2028 and 28 February 2031. If the first check would come before about five months, it moves to one year after planting.
+5. Run the test that fits the layout, two-sided, at the 5% level. It detects the better method when it names the one that would have more survivors at an average Caye in that run, with the method's luck in that run included.
 
-Season `i` always meets the same weather and luck, whatever the design, so designs can be compared fairly.
+Run `i` always meets the same weather and chance, whatever the design, so designs can be compared fairly.
 
-## What rests on studies, and what on us
+Survival, the tests and the bands of survival use 4,000 runs. Living area and the share able to breed use 1,500, design changes 1,500, each assumption 800, and the projection to 2047 2,000.
 
-From studies: the survival curves (the points are in `evidence.js`), the heat curves for elkhorn and staghorn (Manzello et al. 2025), the advantage of bred corals in heat (Miller et al. 2024), storm losses for elkhorn fragments (Forrester et al. 2014) and turtle grass sods (Ruiz-Diaz et al. 2024), and the fading of turtle grass (Fietz et al. 2026).
+The 5% level holds for the Cayes planted. A statement about Cayes in general would take each Caye as one replicate, and more Cayes.
 
-Our assumptions:
+## Heat
 
-- storm losses for every other method, and that a tropical storm takes three tenths of what a hurricane takes
-- heat curves for mountainous star coral and the brooding corals
-- how patchy the ground is
-- how far Belize’s corals differ from Florida’s in heat tolerance (a small random shift each season), and how much tougher the survivors of a hot summer are (halfway between no effect and full selection)
-- rooted red mangrove branches: none of 110 cuttings lived in the one study we found that planted them (Elster and Perdomo 1999). We leave room for better-rooted plants, so a typical planting keeps 13% after a year, with wide doubt
+Heat is in °C-weeks (degree heating weeks). One °C-week is one week at 1 °C above the average of the warmest month, and only days at least 1 °C above it count. The values are the yearly highest 12-week sums.
+
+The share killed in a summer is `1 / (1 + exp(adv - slope * (ln(heat / heat50) - tolerance)))`. For elkhorn and staghorn `heat50`, `slope`, the shift of Belize and the spread between reefs are a joint fit to losses counted or described on reefs in Florida, Mexico, the Dominican Republic, Colombia, the Turks and Caicos and Belize between 2015 and 2024. The slope is estimated within reefs. Each species has its own median reef and its own spread between reefs. Losses of elkhorn at San Andrés (Colombia) are left out, because the study does not lay them to heat.
+
+`adv` is the advantage of young bred corals, in log odds of living. The fit gives 1.4 ± 0.8 from deaths alone and 2.6 ± 0.8 from all health classes. The model takes 1.6 ± 1. This matters: with 2.6 ± 0.8 about 22% of the bred elkhorn planted in March 2027 would be alive at the last check in place of 15%, and the power would be 92% and 76% in place of 83% and 64%. The advantage fades evenly from age five to none at ten.
+
+The curves of mountainous star coral and the brooding corals are estimates.
+
+## Growth, breeding and the life cycle
+
+Living area is the size of a survivor at its age, times the share alive. Sizes come from measured growth: elkhorn (Lirman 2000, Mendoza Quiroz et al. 2023), staghorn (Ware et al. 2020, Henry et al. 2021) and red mangrove (Robles Sánchez et al. 2021, Craig et al. 2020, with crown width from Price et al. 2024). The area is worked out from the mean diameter. The spread of sizes between corals would add between 9 and 36% for staghorn. Growth does not slow in hot years, which works the other way.
+
+The share able to breed rises with size, and with age for elkhorn and red mangrove. The life cycle of staghorn is measured (Mercado-Molina et al. 2015). The others are worked out from growth and survival, with the formula of Crouse et al. 1987 for a stage of fixed length.
+
+## Assumptions
+
+- storm losses, except of elkhorn fragments (Forrester et al. 2014, Vallès et al. 2026, Garrison and Ward 2008), bred elkhorn (Mendoza Quiroz et al. 2023), staghorn fragments (Calle-Triviño et al. 2020, borrowed for bred staghorn), nursery-grown red mangrove (Lewis et al. 2025, in part) and turtle grass sods (Ruiz-Diaz et al. 2024)
+- that a tropical storm takes three tenths of what a hurricane takes
+- the heat curves of mountainous star coral and the brooding corals
+- the patchiness of the ground
+- how much tougher the survivors of a hot summer are: halfway between no effect and full selection
+- rooted red mangrove branches: none of 110 cuttings lived in the one study found that planted them (Elster and Perdomo 1999). The model leaves room for better-rooted plants, so a median planting keeps 13% after a year, with a wide uncertainty
 - rooted white mangrove branches: between the two field groups in that study and nursery seedlings
-- bred staghorn: the first 16 months come from Florida (Henry et al. 2021). Later years take the shape of the fragment curve, and the advantage in heat comes from other bred corals (Miller et al. 2024)
+- bred staghorn after the first 16 months: survival takes the shape of the fragment curve, growth that of nursery colonies, and the advantage in heat comes from bred elkhorn
 - planted turtle grass seedlings do as well as seedlings that settle by themselves (Whitfield et al. 2004, Kaldy and Dunton 1999)
-- bred corals lose 1.6% a year. None of the 43 followed died, so this is a cautious upper bound
+- bred elkhorn loses 1.5% a year in calm years. None of the 45 followed died before 2023, so this is a cautious value
+
+## Evidence marks
+
+`strong`: several field studies agree. `fair`: few, distant or mixed field data. `thin`: one small study, a borrowed value or an assumption. On the page every mark carries its reason. The table of rates shows how each value was worked out.
 
 ## Checks
 
-`node test.js` compares the layouts with Figure 6 of the Belize pre-visit report, at fixed survival and without weather. The largest gap should stay under 0.02. It then prints the results for eleven designs.
+- `node test.js` compares the layouts with a second, independently written program, at fixed survival and without weather (the largest gap must stay under 0.025). It prints the results of eleven designs, checks sizes at known ages against the studies, and checks that the bands, the projection and the life cycle agree with the counted runs.
+- In December 2026 the full simulation was written a second time from this description, in another language and with other random numbers, and a third time as a numerical integration. For elkhorn, staghorn and red mangrove all three agree on survival and statistical power to within two percentage points.
 
 ## Adding a study
 
-Add it to `STUDY` in `evidence.js`, with how it was read: `full`, `part` for an abstract or summary, or `data`. Add its point to the method. If it changes the picture, refit the curve in `MAT` in `model.js` and run the tests.
+Add it to `STUDY` in `evidence.js`, with how it was read: `full` for start to finish, `main` for methods and results, `part` for an abstract or summary, or `data`. Add its point to the method. If it changes the picture, refit the curve in `MAT` in `model.js`, run the tests, and build the table of rates again.
 
 ## Data
 

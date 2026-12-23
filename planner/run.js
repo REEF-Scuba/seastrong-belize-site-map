@@ -1,5 +1,5 @@
-/* The deep: 4,000 simulated seasons as 4,000 lights. They arrive as they are worked out, circle like a bait ball,
-   then sink to where their result belongs. Every light is one real run of the model; tap one to see what happened in it. */
+/* The deep: 4,000 simulated runs as 4,000 lights. They arrive as they are worked out, circle like a bait ball,
+   then sink to where their result belongs. Every light is one run of the model; tapping one shows what happened in it. */
 (function () {
   'use strict';
   var SM = window.SM, N = 4000, cv, cx, W = 0, H = 0, D = 1, el, w, id = 0, data = null, ctx = null, d = null, eco = '';
@@ -11,7 +11,8 @@
 
   function fit() { if (!cv) return; var b = cv.getBoundingClientRect(); if (!b.width) return; D = Math.min(2, devicePixelRatio || 1); W = b.width; H = b.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D); if (mode === 'still') { place(); X.set(TX); Y.set(TY); CI.set(CF); } paint(performance.now()); }
   function mount(stage, handlers) { el = stage; on = handlers; cv = stage.querySelector('canvas'); cx = cv.getContext('2d'); fit();
-    addEventListener('resize', fit); if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { inView = e[e.length - 1].isIntersecting; if (inView) kick(); }).observe(stage);
+    addEventListener('resize', fit); if ('ResizeObserver' in window) new ResizeObserver(function () { var b = cv.getBoundingClientRect(); if (b.width && (Math.abs(b.width - W) > .5 || Math.abs(b.height - H) > .5)) fit(); }).observe(stage); /* the picture is redrawn, never stretched */
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { inView = e[e.length - 1].isIntersecting; if (inView) kick(); }).observe(stage);
     cv.addEventListener('pointermove', function (e) { if (mode !== 'still' || e.pointerType === 'touch') return; var i = near(e, 12); if (i !== pick && !on.pinned()) { pick = i; paint(0); } cv.style.cursor = i < 0 ? 'default' : 'pointer'; });
     cv.addEventListener('click', function (e) { if (mode !== 'still') return; var i = near(e, 24); pick = i; paint(0); if (i >= 0) on.story(i < N ? i : i - N, X[i], Y[i], q); else on.story(-1); });
     kick(); }
@@ -20,11 +21,15 @@
   function loop(t) { raf = 0; if (cv && step(t)) { if (inView) paint(t); kick(); } } /* a run finishes even if the reader scrolls on */
 
   function start(design, e, nm) { d = design; eco = e; names = nm; ctx = SM.prep(d); if (w) w.postMessage({ k: 'stop', id: id }); id++; data = { y: new Float32Array(N * 4), cls: new Uint8Array(N * 2), wx: new Float32Array(N * 4), n: 0, extra: null, fan: null }; shown = 0; pick = -1; view = 'verdict'; q = 0;
-    if (!w) { w = new Worker('worker.js'); w.onmessage = got; } w.postMessage({ k: 'run', id: id, d: d, n: N }); mode = 'swim'; t0 = performance.now(); hud = { n: 0, at: -1e9, text: '' }; for (var i = 0; i < N; i++) born[i] = 0; kick(); }
-  function got(e) { var m = e.data; if (m.id !== id) return; if (m.k === 'part') { data.y.set(m.y, m.from * 4); data.cls.set(m.cls, m.from * 2); data.wx.set(m.wx, m.from * 4); data.n = m.from + m.y.length / 4; } else if (m.k === 'done') data.extra = m.extra; else if (m.k === 'fan') { data.fan = m.f; data.calm = m.calm; if (on.fan) on.fan(m.f); } else if (m.k === 'alt' && on.alt) on.alt(m.i, m.r); else if (m.k === 'gap' && on.gap) on.gap(m.g); else if (m.k === 'naive' && on.naive) on.naive(m.v); }
+    if (!w) { w = new Worker('worker.js?v=20261223'); w.onmessage = got; } w.postMessage({ k: 'run', id: id, d: d, n: N }); mode = 'swim'; t0 = performance.now(); hud = { n: 0, at: -1e9, text: '' }; for (var i = 0; i < N; i++) born[i] = 0; kick(); }
+  function got(e) { var m = e.data; if (m.id !== id) return; if (m.k === 'part') { data.y.set(m.y, m.from * 4); data.cls.set(m.cls, m.from * 2); data.wx.set(m.wx, m.from * 4); data.n = m.from + m.y.length / 4; } else if (m.k === 'done') { data.extra = m.extra; data.none = m.none; } else if (m.k === 'fan') { data.fan = m.f; data.calm = m.calm; data.area = m.area; data.breed = m.breed; if (on.fan) on.fan(m.f); } else if (m.k === 'assume' && on.assume) on.assume(m.i, m.lo, m.hi); else if (m.k === 'life' && m.req === req && on.life) on.life(m.f); else if (m.k === 'hold' && m.req === req && on.hold) on.hold(m.v); else if (m.k === 'alt' && on.alt) on.alt(m.i, m.r); else if (m.k === 'gap' && on.gap) on.gap(m.g); else if (m.k === 'naive' && on.naive) on.naive(m.v); }
+  var req = 0;
+  function assume(list, n) { w.postMessage({ k: 'assume', id: id, list: list, n: n }); }
+  function life(o, n) { req++; w.postMessage({ k: 'life', id: id, req: req, d: d, o: o, n: n }); }
   function alts(list, n, check, hi, p) { w.postMessage({ k: 'alts', id: id, d: d, list: list, n: n, q: check, hi: hi, p: p }); }
 
-  function tale(i) { var v = SM.events(ctx, SM.luck(ctx, i), 1), s = []; if (eco === 'coral' && v.heat.length) s.push('Heat like ' + v.heat.map(function (h) { return h[1]; }).filter(function (y, k, a) { return a.indexOf(y) === k; }).join(', ').replace(/, (\d+)$/, ' and $1')); v.storms.forEach(function (h) { s.push((h[3] >= 64 ? 'A hurricane like ' : 'A tropical storm like ') + h[1] + ' (' + h[2] + ') in ' + h[0]); }); return 'Season ' + (i + 1).toLocaleString('en-US') + '. ' + (s.length ? s.join('. ') + '.' : 'No storm came close.'); }
+  function tale(i) { var v = SM.events(ctx, SM.luck(ctx, i), 1), s = []; if (eco === 'coral' && v.heat.length) s.push('Summers like ' + v.heat.map(function (h) { return h[1]; }).filter(function (y, k, a) { return a.indexOf(y) === k; }).join(', ').replace(/, (\d+)$/, ' and $1')); v.storms.forEach(function (h) { s.push((h[3] >= 64 ? 'a hurricane like ' : 'a tropical storm like ') + h[1] + ' (' + h[2] + ') in ' + h[0]); }); return 'Run ' + (i + 1).toLocaleString('en-US') + ': ' + (s.length ? low(s.join(', ')) + '.' : 'no storm within 100 km.'); }
+  function low(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
   function step(t) {
     var i, R = Math.min(W * .4, H * .5), cy = H * .645, cX = W / 2;
     if (mode === 'idle') return inView && !calm();
@@ -45,7 +50,7 @@
 
   /* where every light belongs in each view */
   function place() {
-    var i, small = W < 640, pad = small ? 14 : Math.max(24, (W - 1160) / 2), w0 = W - 2 * pad, base = H - 62, top = small ? 70 : 62; labels = [];
+    var i, small = W < 640, pad = small ? 14 : Math.max(24, (W - 1160) / 2), w0 = W - 2 * pad, base = H - (small && view === 'verdict' ? 84 : view === 'weather' ? 84 : 62), top = small ? 70 : 62; labels = []; if (view === 'weather') { pad += small ? 34 : 46; w0 = W - pad - (small ? 10 : Math.max(24, (W - 1160) / 2)); }
     var stack = function (val, arm, bins, lo, hi, y0, dir, room, color, order) {
       var bw = w0 / bins, B = []; for (i = 0; i < bins; i++) B.push([]); for (i = 0; i < N; i++) { var k = Math.min(bins - 1, Math.max(0, Math.floor((val(i) - lo) / (hi - lo) * bins))); B[k].push(i); }
       var most = Math.max.apply(null, B.map(function (b) { return b.length; })), s = 7; for (; s > 1.2; s -= .1) { var per = Math.max(1, Math.floor((bw - 1.5) / s)); if (Math.ceil(most / per) * s <= room) break; } size = Math.min(size, s); return { B: B, bw: bw, y0: y0, dir: dir, color: color, arm: arm, order: order };
@@ -55,16 +60,16 @@
     if (view === 'verdict') {
       var diff = function (i) { return data.y[i * 4 + q] - data.y[i * 4 + 2 + q]; }, c = function (i) { return [1, 0, 2][data.cls[i * 2 + q]]; }; /* unclear, right, wrong */
       var S = stack(diff, 0, 41, -1.025, 1.025, base, 1, base - top, c, function (i) { return [1, 0, 2][data.cls[i * 2 + q]]; }); put(S); for (i = 0; i < N; i++) { TX[N + i] = TX[i]; TY[N + i] = TY[i]; CF[N + i] = CF[i]; }
-      var x0 = pad + w0 / 2; labels.push(['line', pad, base + 1, pad + w0, base + 1], ['tick', x0, base]); [-1, -.5, .5, 1].forEach(function (v) { labels.push(['text', pad + (v + 1.025) / 2.05 * w0, base + 20, Math.abs(v * 100) + (small ? '' : ' points'), v === -1 && small ? 'left' : v === 1 && small ? 'right' : 'center']); }); labels.push(['text', x0, base + 20, 'Level', 'center'], ['bold', pad, base + 44, 'More ' + names[1] + ' alive', 'left', 4], ['bold', pad + w0, base + 44, 'More ' + names[0] + ' alive', 'right', 3]);
+      var x0 = pad + w0 / 2; labels.push(['line', pad, base + 1, pad + w0, base + 1], ['tick', x0, base]); [-1, -.5, .5, 1].forEach(function (v) { labels.push(['text', pad + (v + 1.025) / 2.05 * w0, base + 20, String(Math.abs(v * 100)), v === -1 && small ? 'left' : v === 1 && small ? 'right' : 'center']); }); labels.push(['text', x0, base + 20, '0', 'center'], ['bold', pad, base + 44, 'More ' + names[1] + ' alive', 'left', 4], ['bold', pad + w0, base + 44, 'More ' + names[0] + ' alive', 'right', 3], ['text', x0, base + (small ? 66 : 44), 'Difference in survival (percentage points)', 'center']);
     } else if (view === 'alive') {
       var mid = top + (base - top) / 2, half = (base - top) / 2 - 16, a = stack(function (i) { return data.y[i * 4 + q]; }, 0, 41, 0, 1.0001, mid - 13, 1, half, function () { return 3; }), b = stack(function (i) { return data.y[i * 4 + 2 + q]; }, 1, 41, 0, 1.0001, mid + 13, -1, half, function () { return 4; }); put(a); put(b);
-      [0, .25, .5, .75, 1].forEach(function (v) { labels.push(['text', pad + v * w0, mid + 5, Math.round(v * 100) + '%' + (v === 1 && !small ? ' alive' : ''), v === 0 ? 'left' : v === 1 ? 'right' : 'center']); }); labels.push(['bold', pad, top + 4, cap(names[0]), 'left', 3], ['bold', pad, base + 6, cap(names[1]), 'left', 4]);
+      [0, .25, .5, .75, 1].forEach(function (v) { labels.push(['text', pad + v * w0, mid + 5, Math.round(v * 100) + '%' + (v === 1 && !small ? ' alive' : ''), v === 0 ? 'left' : v === 1 ? 'right' : 'center']); }); labels.push(['bold', pad, top - 8, cap(names[0]), 'left', 3], ['bold', pad, base + 6, cap(names[1]), 'left', 4]);
     } else {
       var heat = eco === 'coral', cat = heat ? function (i) { var v = data.wx[i * 4 + q]; return v < 4 ? 0 : v < 8 ? 1 : v < 12 ? 2 : v < 16 ? 3 : 4; } : function (i) { var v = data.wx[i * 4 + 2 + q]; return v < 34 ? 0 : v < 64 ? 1 : 2; }, nm = heat ? ['Under 4', '4 to 8', '8 to 12', '12 to 16', '16 and up'] : ['No storm close by', 'Tropical storm', 'Hurricane'], K = nm.length, sw = w0 / K, n = [], vals = []; for (i = 0; i < K; i++) { n.push(0); vals.push([[], []]); }
       size = small ? 2.2 : 3; for (i = 0; i < N; i++) { var k2 = cat(i); n[k2]++; for (var m = 0; m < 2; m++) { var v2 = data.y[i * 4 + 2 * m + q], u = ORB[i][4], u2 = (ORB[i][1] / 6.2832 + ORB[i][3] + 1) % 1; vals[k2][m].push(v2); TX[i + m * N] = pad + sw * (k2 + .5) + (m ? 1 : -1) * sw * (.05 + .36 * (.5 * u + .5 * u2)); TY[i + m * N] = base - 6 - v2 * (base - top - 14); CF[i + m * N] = 3 + m; } }
-      [0, .5, 1].forEach(function (v) { var yy = base - 6 - v * (base - top - 14); labels.push(['grid', pad, yy, pad + w0, yy], ['text', pad, yy - 5, Math.round(v * 100) + '%' + (v === 1 ? ' alive' : ''), 'left']); });
-      nm.forEach(function (s, k) { var xx = pad + sw * (k + .5); labels.push(['bold', xx, base + 20, s, 'center'], ['text', xx, base + 40, n[k].toLocaleString('en-US') + (small ? '' : ' seasons'), 'center']); vals[k].forEach(function (a, m) { if (a.length < 8) return; a.sort(function (u, v) { return u - v; }); var y = base - 6 - a[a.length >> 1] * (base - top - 14); labels.push(['med', xx + (m ? 1 : -1) * sw * .05, y, xx + (m ? 1 : -1) * sw * .42, y, Math.round(a[a.length >> 1] * 100) + '%', m]); }); });
-      labels.push(['text', pad + w0, top - 12, heat ? (small ? 'Hottest summer so far, °C-weeks' : 'Hottest summer before this check, in °C-weeks') : small ? 'Strongest storm so far' : 'Strongest storm within 100 km before this check', 'right']);
+      [0, .5, 1].forEach(function (v) { var yy = base - 6 - v * (base - top - 14); labels.push(['grid', pad, yy, pad + w0, yy], ['text', pad - 8, yy + 5, Math.round(v * 100) + '%', 'right']); }); labels.push(['text', pad - 8, top - 12, 'Share alive', small ? 'left' : 'left']);
+      nm.forEach(function (s, k) { var xx = pad + sw * (k + .5); labels.push(['bold', xx, base + 20, s, 'center'], ['text', xx, base + 40, n[k].toLocaleString('en-US') + (small ? '' : ' runs'), 'center']); vals[k].forEach(function (a, m) { if (a.length < 8) return; a.sort(function (u, v) { return u - v; }); var y = base - 6 - a[a.length >> 1] * (base - top - 14); labels.push(['med', xx + (m ? 1 : -1) * sw * .05, y, xx + (m ? 1 : -1) * sw * .42, y, Math.round(a[a.length >> 1] * 100) + '%', m]); }); });
+      labels.push(['text', pad + w0 / 2, base + 66, heat ? 'Hottest summer before this check (°C-weeks)' : small ? 'Strongest storm before this check' : 'Strongest storm within 100 km before this check', 'center']);
     }
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -90,5 +95,5 @@
   }
   function mk(x, y, r, dia) { cx.beginPath(); if (dia) { cx.moveTo(x, y - r); cx.lineTo(x + r, y); cx.lineTo(x, y + r); cx.lineTo(x - r, y); } else cx.arc(x, y, r, 0, 6.3); cx.fill(); }
   function reset() { if (w) w.postMessage({ k: 'stop', id: id }); id++; mode = 'idle'; data = null; pick = -1; kick(); }
-  window.RUN = { N: N, mount: mount, start: start, show: show, alts: alts, reset: reset, fit: fit, unpick: function () { pick = -1; paint(0); }, state: function () { return { mode: mode, view: view, q: q, data: data, ctx: ctx }; } };
+  window.RUN = { N: N, mount: mount, start: start, show: show, alts: alts, assume: assume, life: life, reset: reset, fit: fit, unpick: function () { pick = -1; paint(0); }, state: function () { return { mode: mode, view: view, q: q, data: data, ctx: ctx }; } };
 })();
