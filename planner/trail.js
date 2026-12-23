@@ -17,7 +17,9 @@
   function draw() {
     svg = svg || document.getElementById('line'); box = box || document.getElementById('trail'); if (!svg) return;
     var O = box.getBoundingClientRect(), small = O.width < 761, out = [], end = [];
-    var rc = function (el) { var r = el.getBoundingClientRect(); return { l: r.left - O.left, r: r.right - O.left, t: r.top - O.top, b: r.bottom - O.top, x: (r.left + r.right) / 2 - O.left, y: (r.top + r.bottom) / 2 - O.top }; };
+    /* a step slides into place when it opens. Its cards are measured where they will come to rest */
+    var lift = function (el) { var y = 0; for (var p = el; p && p !== box; p = p.parentElement) if (p.classList && p.classList.contains('reveal')) { var t = getComputedStyle(p).transform; if (t && t !== 'none') y += new DOMMatrix(t).m42; } return y; };
+    var rc = function (el) { var r = el.getBoundingClientRect(), y = lift(el); return { l: r.left - O.left, r: r.right - O.left, t: r.top - O.top - y, b: r.bottom - O.top - y, x: (r.left + r.right) / 2 - O.left, y: (r.top + r.bottom) / 2 - O.top - y }; };
     var add = function (id, pts, col, cls) { out.push({ id: id, d: route(pts, small ? 14 : 24), c: col, k: cls || 'go' }); };
     var mark = function (k) { var m = document.querySelector('#s' + k + ':not([hidden]) .mark'); return m ? rc(m) : null; };
     svg.setAttribute('viewBox', '0 0 ' + O.width + ' ' + O.height);
