@@ -61,7 +61,7 @@ p{margin:0 0 .8em;text-wrap:pretty}ul{margin:0;padding:0;list-style:none}a{color
 .why{margin-top:26px;background:rgba(255,255,255,.72);border-radius:20px;padding:24px 28px 26px}.why ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 34px;margin-top:16px}.why li{font-size:15.5px}.why li b{font-weight:650}
 
 /* step 3: methods */
-.usual{background:rgba(255,255,255,.72);border-radius:16px;padding:16px 20px;margin-bottom:22px;font-size:16px}.usual p{margin:0}
+.usual{background:rgba(255,255,255,.72);border-radius:16px;padding:16px 20px;margin-bottom:36px;font-size:16px}.usual p{margin:0}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:26px}.col>h3{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.col>p{font-size:15px;color:var(--ink-2);margin-bottom:14px}.meth{position:relative;background:var(--card);border-radius:18px;padding:18px 20px 18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(11,42,60,.08),0 10px 24px -18px rgba(11,42,60,.5);cursor:pointer;transition:.2s}.meth h4{padding-right:52px}.meth h4 button{border:0;background:none;padding:0;font:inherit;letter-spacing:inherit;text-align:left}.meth h4 button:focus-visible{outline-offset:6px;border-radius:6px}@supports selector(:has(a)){.meth h4 button:focus-visible{outline:none}.meth:has(h4 button:focus-visible){outline:3px solid var(--lagoon-2);outline-offset:6px}}.meth p{font-size:15px;margin:8px 0 0}.meth .lbl{font-weight:650}.meth[data-arm=a]{box-shadow:0 0 0 4px var(--a),0 14px 30px -18px rgba(11,42,60,.6)}.meth[data-arm=b]{box-shadow:0 0 0 4px var(--b),0 14px 30px -18px rgba(11,42,60,.6)}.meth[data-arm=none]{opacity:.8}.meth:hover{opacity:1}
 .meth .badge{position:absolute;right:16px;top:15px;width:30px;height:30px;border:2px solid var(--line-2);background:var(--card);display:grid;place-items:center;border-radius:50%;padding:0}.meth[data-arm=a] .badge{background:var(--a);border-color:var(--a)}.meth[data-arm=b] .badge{background:var(--b);border-color:var(--b);border-radius:7px;transform:rotate(45deg)}.meth .badge svg{width:16px;height:16px;opacity:0}.meth[data-arm=a] .badge svg,.meth[data-arm=b] .badge svg{opacity:1}.meth[data-arm=b] .badge svg{transform:rotate(-45deg)}
 .surv{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14px;color:var(--ink-2)}.surv .rng{position:relative;flex:1;height:10px;border-radius:9px;background:var(--paper-2)}.surv .rng u{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--k,#8aa0ab);opacity:.42}.surv .rng i{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:3px;background:var(--k,var(--ink-2))}.surv b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
@@ -141,7 +141,7 @@ table.rates{min-width:940px}table.rates .gr th{font:600 17px/1.2 var(--disp);col
 #alts+.cap{margin-top:16px}.under .yrs{width:100%;margin-top:0}.yrs>div{padding-top:8px}
 .panel input[type=range]:not([style*="--k"]){--k:var(--ink)}
 .leg b{font-weight:650;margin-right:5px;font-variant-numeric:tabular-nums}
-.key-cites .tk1{flex-basis:100%;display:block}#s3 .key-cites.tk{margin-bottom:34px}.where5{margin:0 0 16px}.where5 p{margin:8px 0 0;max-width:58em}.laykey{margin:12px 0 0 4px}
+.key-cites .tk1{flex-basis:100%;display:block}#s3 .key-cites.tk{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}.where5{margin:0 0 16px}.where5 p{margin:8px 0 0;max-width:58em}.laykey{margin:12px 0 0 4px}
 
 @media(max-width:1020px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.duo,.design,.duo2,.pair2{grid-template-columns:minmax(0,1fr)}.dials{grid-template-columns:minmax(0,1fr)}.how .howgrid{grid-template-columns:1fr}.stud{columns:1}}
 @media(max-width:760px){:root{--g:50px}#p3 table th:nth-child(3),#p3 table td:nth-child(3){display:none}
@@ -159,6 +159,23 @@ table.rates{min-width:940px}table.rates .gr th{font:600 17px/1.2 var(--disp);col
 @media(max-width:640px){table.rates{min-width:0;display:block}table.rates thead{display:none}table.rates tbody{display:block}table.rates tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 22px;grid-template-areas:"sp sp sp" "rate val ev" "stage rng rng" "src unit unit";column-gap:12px;row-gap:2px;padding:12px 0;border-bottom:1px solid var(--line)}
 table.rates tr.gr{display:block;padding:0}table.rates tr.gr th{display:block;border:0;padding:24px 0 8px}table.rates td{border:0;padding:0}.c-sp{grid-area:sp;color:var(--ink-3)}.c-rate{grid-area:rate;font-weight:600;color:var(--ink)}table.rates .c-val{grid-area:val;font-weight:600;font-size:16px;line-height:1.25;color:var(--ink)}.c-ev{grid-area:ev;text-align:right}.c-stage{grid-area:stage}.c-rng{grid-area:rng}table.rates .c-unit{grid-area:unit;text-align:right;max-width:10em}table.rates .c-src{grid-area:src;min-width:0;max-width:none;font-size:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal,.sway,.alt.wait .t i,.pop,.story{animation:none!important}*{transition-duration:.01ms!important}}
+/* ---- what comes before and after a run ---- */
+.launch.off{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}.launch.off>*{pointer-events:none}
+.lead2{font-size:15.5px;line-height:1.5;color:var(--ink-3);max-width:46em;margin:12px 0 0}
+.resume{margin:24px 0 0;display:flex;align-items:center;justify-content:space-between;gap:16px 30px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:20px;padding:20px 24px}.resume[hidden]{display:none}.resume b{font:600 20px/1.25 var(--disp)}.resume p{margin:5px 0 0;color:#cfe0e5;font-size:15.5px}.resume>div:last-child{display:flex;gap:10px;flex-wrap:wrap}.resume .btn{background:#fff;color:var(--ink);border-color:#fff}.resume .btn:hover{background:var(--right);border-color:var(--right)}.resume .btn.sec{background:none;color:#fff;border-color:rgba(255,255,255,.45)}.resume .btn.sec:hover{border-color:#fff;background:none}
+/* the whole card is the button, so its label only looks like one */
+.date .go,.lay .go{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:42px;padding:8px 18px;font-size:15px}.date ul{margin:0 0 18px;padding:0;list-style:none}.lay p{margin-bottom:16px}
+.date[aria-pressed=true] .go,.lay button[aria-pressed=true] .go{background:var(--ink);border-color:var(--ink)}
+.dates+.note,.note+.note{margin-top:14px}
+/* sources read from start to finish carry no mark */
+.cite i.full{display:none}.cite:has(i.full){padding-left:9px}
+.crumbs button b{max-width:15.5em;overflow:hidden;text-overflow:ellipsis}.crumbs .pad{flex:none;height:1px}
+.alt small.no{color:#a3271c}
+.howd>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:center;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:20px 4px}.howd>summary::-webkit-details-marker{display:none}.howd>summary p{margin:2px 0 0;color:var(--ink-2);font-size:16px;grid-column:1}.howd>summary::after{content:"";width:13px;height:13px;border:solid var(--lagoon-2);border-width:0 3px 3px 0;transform:rotate(45deg);transition:.2s;grid-column:2;grid-row:1/3;margin-right:8px}.howd[open]>summary::after{transform:rotate(-135deg)}.howd>summary:hover h2{color:var(--lagoon-2)}
+.tapme{color:#fff;font-weight:650}
+.tell .rhead.part{margin-top:88px;font-size:inherit}.tell .rhead.part h2{font-size:clamp(25px,2.9vw,34px);color:#fff}
+.tell p.wx0{margin:18px 0 0}
+@media(max-width:760px){.lead2{font-size:15px}.resume{padding:17px 18px;border-radius:18px}.resume .btn{flex:1 1 auto}.lay .go{grid-column:2;margin-top:10px;min-height:38px;padding:7px 15px;font-size:14.5px}.lay p{margin-bottom:0}.lay svg{grid-row:1/4}.top.has .crumbs{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8px);mask-image:linear-gradient(90deg,transparent 0,#000 8px)}.crumbs button b{max-width:12em}.tell .rhead.part{margin-top:48px}.howd>summary{padding:16px 2px}.howd>summary p{font-size:15px}}
 @media print{.top,.line,.stage,.launch,.btn{display:none!important}}
 
 /* information button beside a label, and the card it opens */

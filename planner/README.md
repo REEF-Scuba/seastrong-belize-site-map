@@ -19,7 +19,7 @@ Plain HTML, CSS and JavaScript. No build step, no outside requests, no tracking.
 | `rates.csv`, `rates.js` | The shared table of rates, as a file to download and as the page shows it |
 | `story.js` | The text for ecosystems, species and layouts |
 | `climate.js` | Yearly heat at the Snake Cayes (1985 to 2026) and storms within 100 km (1951 to 2026) |
-| `portmap.js` | Habitat maps for step 1 |
+| `portmap.js` | Habitat maps for step 1. The outline of the land is approximate: it marks where Sentinel-2 images never show open water, in cells of 120 m, smoothed |
 | `art.js`, `charts.js`, `trail.js`, `run.js` | Drawings, graphs, the line between decisions, the 4,000 lights |
 | `test.js`, `test-reference.json` | `node test.js` checks the model |
 
@@ -64,9 +64,9 @@ Fragments of about 10 cm, large fragments of about 30 cm and bred corals share o
 
 ## Growth, breeding and the life cycle
 
-Living area is the size of a survivor at its age, times the share alive. Sizes come from measured growth: elkhorn (Lirman 2000, Mendoza Quiroz et al. 2023), staghorn (Ware et al. 2020, Henry et al. 2021) and red mangrove (Robles Sánchez et al. 2021, Elster 2000, Reyes Chargoy and Tovilla Hernández 2002 and Craig et al. 2020, with crown width from Price et al. 2024). The area is worked out from the mean diameter. The spread of sizes between corals would add between 9 and 36% for staghorn. Growth does not slow in hot years, which works the other way.
+Living area is the size of a survivor at its age, times the share alive. Sizes come from measured growth: elkhorn fragments (Forrester et al. 2014, and Carne 2011 for the first year of large ones), bred elkhorn (Mendoza Quiroz et al. 2023), staghorn (Ware et al. 2020, Henry et al. 2021) and red mangrove (Robles Sánchez et al. 2021, Elster 2000, Reyes Chargoy and Tovilla Hernández 2002 and Craig et al. 2020, with crown width from Price et al. 2024). The area is worked out from the mean diameter. The spread of sizes between corals would add between 9 and 36% for staghorn. Growth does not slow in hot years, which works the other way.
 
-The whole picture joins the three: the number alive, new corals or seedlings, and the size of each. It moves in steps of a quarter of a year for the first ten years and of a year after that, and every summer and storm falls on its date. Both methods of a run meet the same weather. The lines are medians and the bands hold half of the runs. The crossing is the date on which the median of one method overtakes that of the other. That is not the share of runs in which one method holds more, so the page gives both. The number planted can be raised for the first method, up to ten times that of the second, or a hundred times for settlers. It scales the living area and leaves survival as it is. The page also gives the number that would hold as much as 100 of the other method after five years, from the two medians.
+The whole picture joins the three: the number alive, new corals or seedlings, and the size of each. It moves in steps of a quarter of a year, and every summer and storm falls on its date. Both methods of a run meet the same weather. The lines are medians and the bands hold half of the runs. The crossing is the date on which the median of one method overtakes that of the other. That is not the share of runs in which one method holds more, so the page gives both. The number planted can be raised for the first method, up to ten times that of the second, or a hundred times for settlers. It scales the living area and leaves survival as it is. The page also gives the number that would hold as much as 100 of the other method after five years, from the two medians.
 
 The share able to breed rises with size, and with age for elkhorn and red mangrove. The life cycle of staghorn is measured (Mercado-Molina et al. 2015), and so are that of wild elkhorn, with a calm and a hurricane year (Vardi et al. 2012), and that of red mangrove in a wild forest (López-Hoffman et al. 2007). For planted red mangrove it is worked out from growth and survival, with the formula of Crouse et al. 1987 for a stage of fixed length.
 

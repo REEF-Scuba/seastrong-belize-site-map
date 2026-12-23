@@ -405,9 +405,9 @@
       else for (k = 0; k < n; k++) slices.push([u0 + w * k, u0 + w * (k + 1), u0 + w * (k + .5)]);
       if (arms.length) slices.forEach(function (e, i) {
         var p = e[0], w = e[1] - p, m = e[2], name = ''; if (q.start && !i) { m = p; name = 'at planting'; } if (!q.whole) lines.forEach(function (c) { var u = t0 + c[0]; if (u >= p - 1e-6 && u <= p + w + 1e-6) { m = u; name = c[1]; } });
-        sl += tip('<b>' + (long ? r1(m) + ' years after planting' : q.whole ? Math.floor(m + 1e-6) : month(m)) + '</b>' + (name ? ', ' + name.toLowerCase() : '') + arms.map(function (a) { if (hole(a, m - t0)) return '<br>' + esc(who(a)) + ': no value'; var g = function (j) { return esc(val(at(a, m - t0, j))); }; return '<br>' + esc(who(a)) + ': ' + g(3) + (o.unit ? ' ' + esc(o.unit) : '') + (ok(at(a, m - t0, 2)) ? ' (' + g(2) + ' to ' + g(4) + ')' : ''); }).join('') + '<br>' + (q.foot || 'Median run (half of all runs)'), box(X(p), t, X(p + w) - X(p), ph, 'transparent') + L(X(m), t, X(m), y0, INK, 1.2, '', 'class="hair"'));
+        sl += tip('<b>' + (long ? r1(m) + ' years after planting' : q.whole ? Math.floor(m + 1e-6) : month(m)) + '</b>' + (name ? ', ' + name.toLowerCase() : '') + arms.map(function (a) { if (hole(a, m - t0)) return '<br>' + esc(who(a)) + ': no value'; var g = function (j) { return esc(val(at(a, m - t0, j))); }; return '<br>' + esc(who(a)) + ': ' + g(3) + (o.unit ? ' ' + esc(o.unit) : '') + (ok(at(a, m - t0, 2)) ? ' (' + g(2) + ' to ' + g(4) + ')' : ''); }).join('') + '<br>' + (q.foot || 'Median run (middle half of the runs)'), box(X(p), t, X(p + w) - X(p), ph, 'transparent') + L(X(m), t, X(m), y0, INK, 1.2, '', 'class="hair"'));
       });
-      return [H, s + words + tail + sl, q.say + ' ' + arms.map(function (a) { return who(a) + ': ' + (q.start ? val(F[a][0][3]) + ' at planting, ' : '') + marks.map(function (c, i) { return val(at(a, c, 3)) + (q.when ? q.when(c, i) : ' in ' + Math.floor(t0 + c + 1e-6)); }).join(', ') + ' in the median run, half of all runs ' + val(at(a, last, 2)) + ' to ' + val(at(a, last, 4)) + ' at the end'; }).join('. ') + '.' + (o.unit ? ' Unit: ' + o.unit + '.' : '')];
+      return [H, s + words + tail + sl, q.say + ' ' + arms.map(function (a) { return who(a) + ': ' + (q.start ? val(F[a][0][3]) + ' at planting, ' : '') + marks.map(function (c, i) { return val(at(a, c, 3)) + (q.when ? q.when(c, i) : ' in ' + Math.floor(t0 + c + 1e-6)); }).join(', ') + ' in the median run, middle half of the runs ' + val(at(a, last, 2)) + ' to ' + val(at(a, last, 4)) + ' at the end'; }).join('. ') + '.' + (o.unit ? ' Unit: ' + o.unit + '.' : '')];
     });
   }
   var WHEN = function (c, i) { return i ? ' in March 2029' : ' in August 2028'; };
@@ -419,7 +419,7 @@
   var NUM = function (v) { return v >= 1000 ? num(v) : String(v); };
   function whole(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, start: true, mute: true, slack: 1, tick: NUM, val: two, marks: null, last: o.last, lines: o.lines, cross: o.cross, say: 'Living area for every 100 planted by year, with deaths, growth and reproduction counted.' + ((o.cross || []).length ? ' The lines cross in ' + month(o.cross[0][0]) + '.' : '') }); }
   function cycle(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, slack: 1, tick: NUM, val: two, marks: null, last: o.last, lines: o.lines, say: 'Number alive for every 100 planted, by year.' }); }
-  function grown(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, start: true, mute: true, slack: 1, tick: NUM, val: two, marks: null, last: o.last, lines: o.lines, foot: 'Typical survivor (half of all)', say: 'Size of a survivor, by year.' }); }
+  function grown(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, start: true, mute: true, slack: 1, tick: NUM, val: two, marks: null, last: o.last, lines: o.lines, foot: 'Typical survivor (middle half)', say: 'Size of a survivor, by year.' }); }
 
   /* One row: where most runs end up. q = [p10, p25, p50, p75, p90] */
   function strip(q, arm, narrow) {
@@ -428,7 +428,7 @@
       [0, .25, .5, .75, 1].forEach(function (k) { s += L(X(k), y - 13, X(k), y + 13, GRID) + T(clamp(X(k), tw(pct(k)) / 2, W - tw(pct(k)) / 2), y + 31, pct(k), { a: 'middle' }); });
       s += L(X(0), y, X(1), y, BASE) + box(X(q[0]), y - 7, Math.max(4, X(q[4]) - X(q[0])), 14, '#fff', 'rx="7"') + box(X(q[0]), y - 7, Math.max(4, X(q[4]) - X(q[0])), 14, c, 'rx="7" fill-opacity=".24"') + box(X(q[1]), y - 7, Math.max(4, X(q[3]) - X(q[1])), 14, c, 'rx="7" fill-opacity=".5"');
       s += mark(X(q[2]), y, 9, arm) + T(clamp(X(q[2]), h, W - h), y - 17, v, { a: 'middle', c: 's halo' });
-      return [y + 36, tip('<b>' + esc(v) + '</b> in the median run<br>Half of all runs: ' + esc(pc(q[1])) + ' to ' + esc(pc(q[3])) + '<br>Four in five runs: ' + esc(pc(q[0])) + ' to ' + esc(pc(q[4])), box(0, y - 20, W, 42, 'transparent') + s), 'Share alive: ' + v + ' in the median run, half of all runs ' + pc(q[1]) + ' to ' + pc(q[3]) + ', four in five runs ' + pc(q[0]) + ' to ' + pc(q[4])];
+      return [y + 36, tip('<b>' + esc(v) + '</b> in the median run<br>Middle half of the runs: ' + esc(pc(q[1])) + ' to ' + esc(pc(q[3])) + '<br>Four in five runs: ' + esc(pc(q[0])) + ' to ' + esc(pc(q[4])), box(0, y - 20, W, 42, 'transparent') + s), 'Share alive: ' + v + ' in the median run, middle half of the runs ' + pc(q[1]) + ' to ' + pc(q[3]) + ', four in five runs ' + pc(q[0]) + ' to ' + pc(q[4])];
     });
   }
 
@@ -520,7 +520,7 @@
     return fit(narrow, 330, 760, function (W, sm) {
       var all = [base]; rows.forEach(function (q) { [q.lo, q.hi].forEach(function (e) { if (e && ok(e.v)) all.push(e.v); }); }); all = all.filter(ok); var mn = Math.min.apply(0, all), mx = Math.max.apply(0, all); if (!(mx > mn)) { mn -= .05; mx += .05; }
       var room = function (q) { return q.trust && LEVEL[q.trust[0]] ? 23 : 0; }, col = sm ? 0 : Math.min(W * .36, 18 + Math.max.apply(0, [60].concat(rows.map(function (q) { return tw(q.label) + room(q); })))), lab = rows.map(function (q) { var l = wrap(q.label, (sm ? W : col - 16) - room(q)); return l.length === 2 ? halve(q.label, 1) : l; });
-      var raw = (mx - mn) / (sm ? 3 : 5), e = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), stp = [1, 2, 2.5, 5, 10].map(function (k) { return k * e; }).filter(function (k) { return k >= raw * .8; })[0] || e * 10, d0 = Math.floor(mn / stp + 1e-9) * stp, d1 = Math.ceil(mx / stp - 1e-9) * stp; if (mn >= 0 && mn < (mx - mn) * .5) d0 = 0;
+      var raw = (mx - mn) / (sm ? 3 : 5), e = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), stp = [1, 2, 2.5, 5, 10].map(function (k) { return k * e; }).filter(function (k) { return k >= raw * .8 && (f !== pct || Math.abs(k * 100 - Math.round(k * 100)) < 1e-6); })[0] || e * 10, d0 = Math.floor(mn / stp + 1e-9) * stp, d1 = Math.ceil(mx / stp - 1e-9) * stp; if (mn >= 0 && mn < (mx - mn) * .5) d0 = 0;
       /* what stands at the two ends of each bar. On a phone long words take two lines, so that the bars keep their length */
       var side = rows.map(function (q) {
         var p = [q.lo, q.hi].filter(function (z) { return z && ok(z.v); }).map(function (z) { return { v: z.v, t: z.t || '' }; }).sort(function (m, n) { return m.v - n.v; }), none = { v: base, t: '' };

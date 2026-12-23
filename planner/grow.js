@@ -22,9 +22,11 @@
   /* d(t, g): size of a survivor t years after planting. g: growth factor of the run (1 = typical), log spread sd. live: share of the colony alive. */
   var SIZE = {
     elkBred: { kind: 'coral', d: function (t, g) { return 6.7 + 6.72 * t * g; }, live: [.93], sd: .25 },
-    elkFrag: { kind: 'coral', d: function (t, g) { return 10 + step([1.7, 2.7, 4.2, 6.5, 6.9], t) * g; }, live: [.93], sd: .35 },
-    /* large pieces: 4.2 cm in the first year (eleven pieces at Laughing Bird Caye, one branch each, 0.9 to 10.3 cm, Carne 2011), then the pace of grown colonies. at0: the storm range of the method already holds their size. */
-    elkLarge: { kind: 'coral', d: function (t, g) { return 30 + step([4.2, 6.9], t) * g; }, live: [.93], sd: .35, at0: 30 },
+    /* pieces of about 10 cm: 1.7 cm wider in the first year and 6.5 cm a year after that, fitted to the survivors of 832 pieces in the British Virgin Islands: 12.2, 18.3, 22.6, 40.6, 39.6 and 45.4 cm across
+       after one to six years (root of the mean living area, Forrester et al. 2014). Tips in Cuba gained 1.6 cm in their first year. In Florida new upright branches on flat-lying pieces grew 1.7 to 6.5 cm a year, and grown colonies 6.9 cm (Lirman 2000). */
+    elkFrag: { kind: 'coral', d: function (t, g) { return 10 + step([1.7, 6.5], t) * g; }, live: [.93], sd: .35 },
+    /* large pieces: 4.2 cm in the first year (eleven pieces at Laughing Bird Caye, one branch each, 0.9 to 10.3 cm, Carne 2011), then the pace of the smaller pieces. at0: the storm range of the method already holds their size. */
+    elkLarge: { kind: 'coral', d: function (t, g) { return 30 + step([4.2, 6.5], t) * g; }, live: [.93], sd: .35, at0: 30 },
     elkSettle: { kind: 'coral', d: function (t, g) { return .1 + (t < 2.4 ? 2.6 * t : 2.6 * 2.4 + 6.72 * (t - 2.4)) * g; }, live: [.93], sd: .35 },
     /* Ware et al. 2020: the curve is entered at the size when planted, about 15 cm for nursery colonies. Bred ones were planted at 2 to 7 cm and gained about 4 cm a year
        over 16 months (Henry et al. 2021). From 15 cm on they are taken to follow the nursery colonies. */
@@ -46,12 +48,13 @@
      Elkhorn: none under 16 cm, 53% at 37 cm (Mendoza Quiroz et al. 2023), in a straight line. Bred corals not before four years of age and,
      when planted at three, not before three years on the reef (in Curacao they were planted at one and spawned at four, Chamberland et al. 2016). Fragments not before 4.3 years on the reef:
      planted ones first spawned after 52 to 62 months in Florida and after about 60 in Belize (Williams et al. 2023).
-     A stand planted in 2016 is shown spawning from 2020 on (Muller et al. 2026), which fits.
+     A stand planted in 2016 is shown spawning from 2020 on (Muller et al. 2026), which fits. Large fragments not before 3.4 years, when they reach the 50 cm at which
+     broken pieces in Florida held eggs 21 months after a storm (Lirman 2000).
      Staghorn: none at 26 cm across, reached a year after planting, and all at 41 cm. A nursery colony gets halfway in two years (Schopmeyer et al. 2017, as cited).
      Red mangrove: from three years of age, half at four and all at six (Farnsworth et al. 1996), if tall enough: none at 0.7 m, all at 1.3 m (Gill and Tomlinson 1969 give about 1 m). */
   function fertile(k, t, g) {
     if (!SIZE[k]) return 0; var d = SIZE[k].d(t, g === undefined ? 1 : g), sp = SM.MAT[k].sp, lim = function (v) { return Math.max(0, Math.min(1, v)); };
-    if (sp === 'elk') return t >= { elkFrag: 4.3, elkLarge: 4.3, elkBred: 3, elkSettle: 4 }[k] ? lim((d - 16) / 21 * .53) : 0;
+    if (sp === 'elk') return t >= { elkFrag: 4.3, elkLarge: 3.4, elkBred: 3, elkSettle: 4 }[k] ? lim((d - 16) / 21 * .53) : 0;
     if (sp === 'stag') return lim((d - 26) / 15);
     if (sp === 'red') { var age = t + SIZE[k].old; return (age < 4 ? lim((age - 3) / 2) : lim(.5 + (age - 4) / 4)) * lim((d - .7) / .6); }
     return 0;
@@ -83,7 +86,7 @@
   /* ---------- the years after planting, with deaths, growth and reproduction together ----------
      Every cohort loses what the survival curve, the summers and the storms take. The ones that live grow, and those able to breed may add new corals or seedlings.
      o: births (new corals or seedlings a year old, for every 100 breeding ones, each year), pieces (broken pieces that take hold, for every 100 colonies, each year),
-     tough (heat tolerance as a multiple of today's), years, fine (quarter years for the first ten years), soil (growth of trees as a multiple of that on good mud), ratio (how many of the first method are planted for each one of the second; it scales the living area only).
+     tough (heat tolerance as a multiple of today's), years, fine (steps of a quarter of a year), soil (growth of trees as a multiple of that on good mud), ratio (how many of the first method are planted for each one of the second; it scales the living area only).
      Everything is per 100 planted. */
   var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' }, PEAK = C.peakDay / 365;
   /* New corals from spawning are counted from their first birthday on. From then on they lose far less than settlers in their first year: of those alive at 11 to 12 months 27% and 92% lived on to 28 to 31 months in Curacao
@@ -93,7 +96,7 @@
   /* Red mangrove from the fifth year on. The plantings behind its curve were followed for 4.6 years at most, and the curve levels off at under 1% a year. From then on, and for new seedlings,
      the yearly losses of the life cycle apply if they are larger: 5% until a tree flowers and 2% after that. Wild forest: 15% of saplings, 4% of trees (Lopez-Hoffman et al. 2007). */
   function later(base, ripe, dt) { return Math.min(base, Math.pow(.95 + .03 * ripe, dt)); }
-  function dates(o) { var g = [0], k; if (o.fine) { for (k = 1; k <= Math.min(40, 4 * o.years); k++) g.push(k / 4); for (k = 11; k <= o.years; k++) g.push(k); } else for (k = 1; k <= o.years; k++) g.push(k); return g; }
+  function dates(o) { var g = [0], k; if (o.fine) { for (k = 1; k <= 4 * o.years; k++) g.push(k / 4); } else for (k = 1; k <= o.years; k++) g.push(k); return g; }
   /* one method in run i: numbers alive and square meters of living area at each date */
   function course(c, a, i, o, g) {
     var w = SM.luck(c, i), key = c.d.arms[a], m = c.m[a], sp = c.sp, spk = m.sp, rng = new SM.Rng(SM.mix(4401 + i * 613)), Y = o.years, L = C.heat.length, tl = Math.log(o.tough || 1), slow = SIZE[key].kind === 'tree' ? o.soil || 1 : 1, f = factor(key, gz(w, a)) * slow, s, y, j, k, q, z;
