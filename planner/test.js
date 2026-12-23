@@ -27,7 +27,7 @@ for (const k in G.SIZE) for (let t = 0; t < 6; t += .1) ok(size(k, t + .1) >= si
 for (const d of [all[0], all[6], all[8]]) { const c = M.prep(d), N = 4000, y = [[[], []], [[], []]]; for (let i = 0; i < N; i++) { const s = M.season(c, i); for (const a of [0, 1]) for (const q of [0, 1]) y[a][q].push(s.y[a][q]); }
   const med = v => v.slice().sort((x, z) => x - z)[N >> 1], F = M.fan(c, N, 47), P = G.project(c, { births: 0, pieces: 0, tough: 1, years: 6 }, 1500);
   for (const a of [0, 1]) { for (const q of [0, 1]) { const r = F[a].find(z => Math.abs(z[0] - c.T[q]) < 1e-9); ok(r, 'no value at check ' + (q + 1)); near(r[3], med(y[a][q]), .025, d.sp + ' ' + d.arms[a] + ' band at check ' + (q + 1)); }
-    const at4 = P[a][4][3] / 100; near(at4, F[a][F[a].length - 1][3], .04, d.sp + ' ' + d.arms[a] + ' projection at four years against the runs');
+    const at2 = P[a][2][3] / 100; near(at2, F[a][F[a].length - 1][3], .04, d.sp + ' ' + d.arms[a] + ' projection at two years against the runs');
     for (const yr of [{}, { heat: 12.1 }, { heat: 17.8 }, { storm: 1 }]) G.stages(c, a, yr).forEach(q => near((q.stay || 0) + (q.up || 0) + (q.down || 0) + q.die, 1, .002, d.sp + ' life cycle ' + q.name)); }
   const more = G.project(c, { births: 50, pieces: 0, tough: 1, years: 12 }, 300), none = G.project(c, { births: 0, pieces: 0, tough: 1, years: 12 }, 300); for (const a of [0, 1]) ok(more[a][12][3] >= none[a][12][3], d.sp + ' new recruits lower the number'); }
 /* 5. Direction of the main effects: more heat kills more, bred corals never do worse than clones in the same heat, tougher corals lose less. */

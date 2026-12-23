@@ -21,7 +21,7 @@
   function loop(t) { raf = 0; if (cv && step(t)) { if (inView) paint(t); kick(); } } /* a run finishes even if the reader scrolls on */
 
   function start(design, e, nm) { d = design; eco = e; names = nm; ctx = SM.prep(d); if (w) w.postMessage({ k: 'stop', id: id }); id++; data = { y: new Float32Array(N * 4), cls: new Uint8Array(N * 2), wx: new Float32Array(N * 4), n: 0, extra: null, fan: null }; shown = 0; pick = -1; view = 'verdict'; q = 0;
-    if (!w) { w = new Worker('worker.js?v=20261223c'); w.onmessage = got; } w.postMessage({ k: 'run', id: id, d: d, n: N }); mode = 'swim'; t0 = performance.now(); hud = { n: 0, at: -1e9, text: '' }; for (var i = 0; i < N; i++) born[i] = 0; kick(); }
+    if (!w) { w = new Worker('worker.js?v=20261223d'); w.onmessage = got; } w.postMessage({ k: 'run', id: id, d: d, n: N }); mode = 'swim'; t0 = performance.now(); hud = { n: 0, at: -1e9, text: '' }; for (var i = 0; i < N; i++) born[i] = 0; kick(); }
   function got(e) { var m = e.data; if (m.id !== id) return; if (m.k === 'part') { data.y.set(m.y, m.from * 4); data.cls.set(m.cls, m.from * 2); data.wx.set(m.wx, m.from * 4); data.n = m.from + m.y.length / 4; } else if (m.k === 'done') { data.extra = m.extra; data.none = m.none; } else if (m.k === 'fan') { data.fan = m.f; data.calm = m.calm; data.area = m.area; data.breed = m.breed; if (on.fan) on.fan(m.f); } else if (m.k === 'assume' && on.assume) on.assume(m.i, m.lo, m.hi); else if (m.k === 'life' && m.req === req && on.life) on.life(m.f); else if (m.k === 'hold' && m.req === req && on.hold) on.hold(m.v); else if (m.k === 'alt' && on.alt) on.alt(m.i, m.r); else if (m.k === 'gap' && on.gap) on.gap(m.g); else if (m.k === 'naive' && on.naive) on.naive(m.v); }
   var req = 0;
   function assume(list, n) { w.postMessage({ k: 'assume', id: id, list: list, n: n }); }
@@ -69,7 +69,7 @@
       size = small ? 2.2 : 3; for (i = 0; i < N; i++) { var k2 = cat(i); n[k2]++; for (var m = 0; m < 2; m++) { var v2 = data.y[i * 4 + 2 * m + q], u = ORB[i][4], u2 = (ORB[i][1] / 6.2832 + ORB[i][3] + 1) % 1; vals[k2][m].push(v2); TX[i + m * N] = pad + sw * (k2 + .5) + (m ? 1 : -1) * sw * (.05 + .36 * (.5 * u + .5 * u2)); TY[i + m * N] = base - 6 - v2 * (base - top - 14); CF[i + m * N] = 3 + m; } }
       [0, .5, 1].forEach(function (v) { var yy = base - 6 - v * (base - top - 14); labels.push(['grid', pad, yy, pad + w0, yy], ['text', pad - 8, yy + 5, Math.round(v * 100) + '%', 'right']); }); labels.push(['text', pad - 8, top - 12, 'Share alive', small ? 'left' : 'left']);
       nm.forEach(function (s, k) { var xx = pad + sw * (k + .5); labels.push(['bold', xx, base + 20, s, 'center'], ['text', xx, base + 40, n[k].toLocaleString('en-US') + (small ? '' : ' runs'), 'center']); vals[k].forEach(function (a, m) { if (a.length < 8) return; a.sort(function (u, v) { return u - v; }); var y = base - 6 - a[a.length >> 1] * (base - top - 14); labels.push(['med', xx + (m ? 1 : -1) * sw * .05, y, xx + (m ? 1 : -1) * sw * .42, y, Math.round(a[a.length >> 1] * 100) + '%', m]); }); });
-      labels.push(['text', pad + w0 / 2, base + 66, heat ? 'Hottest summer before this check (°C-weeks)' : small ? 'Strongest storm before this check' : 'Strongest storm within 100 km before this check', 'center']);
+      labels.push(['text', pad + w0 / 2, base + 66, heat ? 'Hottest summer before this survey (°C-weeks)' : small ? 'Strongest storm before this survey' : 'Strongest storm within 100 km before this survey', 'center']);
     }
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }

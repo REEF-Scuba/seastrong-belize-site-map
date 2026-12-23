@@ -78,7 +78,7 @@
      tough (heat tolerance as a multiple of today's), years. Returns numbers per 100 planted in March of each year. */
   var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' };
   function lives(k, t0, t1, a, kk) { return SM.alive(a, kk, t1) / SM.alive(a, kk, t0); }
-  /* Red mangrove after the last check. The plantings behind its curve were followed for 4.6 years at most, and the curve levels off at under 1% a year. From then on, and for new seedlings,
+  /* Red mangrove from the fifth year on. The plantings behind its curve were followed for 4.6 years at most, and the curve levels off at under 1% a year. From then on, and for new seedlings,
      the yearly losses of the life cycle apply if they are larger: 5% until a tree flowers and 2% after that. Wild forest: 15% of saplings, 4% of trees (Lopez-Hoffman et al. 2007). */
   function later(base, ripe) { return Math.min(base, .95 + .03 * ripe); }
   function one(c, a, i, o) {

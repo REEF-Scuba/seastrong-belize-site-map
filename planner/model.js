@@ -56,13 +56,15 @@
     star: { eco: 'coral', heat50: 25, slope: 4.2, lt: [0, .2], reef: .4, adv: [0, .9] }, brood: { eco: 'coral', heat50: 14, slope: 4.2, lt: [0, .3], reef: .4, adv: [0, .4] }
   };
   var T0 = { '2027-03': 2027 + 74 / 365, '2027-09': 2027 + 258 / 365, '2028-03': 2028 + 75 / 366 }; /* mid-month */
-  var CHECKS = [2028 + 60 / 366, 2031 + 59 / 365]; /* 29 February 2028 and 28 February 2031 */
+  /* When the plots are counted again. August 2028: the follow-up survey of the second field season. March 2029: a second survey that is not planned; it is about the latest that leaves time for the analysis.
+     Later dates are left out on purpose: the project ends in February 2031, and the results have to be worked out and published before then. */
+  var CHECKS = [2028 + 228 / 366, 2029 + 74 / 365];
   var Q = [-.6745, 0, .6745]; /* the poorer, middle and better quarter marks of published sites */
   var PATCH = [0, .5, 1], TAU = .6;
   var SHARED = .7, SITE = .5, TOUGH = .5; /* share of planting-to-planting spread common to both methods; share that is between Cayes rather than between runs; how far the survivors of a hot summer are the tougher ones */
   var TROPICAL = .3; /* what a tropical storm takes, as a share of what a hurricane takes */
 
-  function checks(d) { var t0 = T0[d.start], a = CHECKS.map(function (c) { return c - t0; }); return a[0] < .4 ? [1, a[1]] : a; }
+  function checks(d) { var t0 = T0[d.start]; return CHECKS.map(function (c) { return c - t0; }); }
   function curve(m, t, z) { return t <= 0 ? 1 : Math.exp(-Math.exp(m.a + (z || 0) * m.sd) * Math.pow(t, m.k)); }
   /* share killed in a summer of dhw °C-weeks, at log tolerance lt and with the bred corals' advantage adv (0 for clones) */
   function heatLoss(sp, dhw, lt, adv) { return !sp.heat50 || dhw <= 0 ? 0 : 1 / (1 + Math.exp((adv || 0) - sp.slope * (Math.log(dhw / sp.heat50) - (lt || 0)))); }
@@ -176,7 +178,7 @@
     for (q = 0; q < 2; q++) { var hit = test(c, S, q); if (hit) cls[q] = hit === (truth(c, w, 0, T[q]) >= truth(c, w, 1, T[q]) ? 1 : -1) ? 1 : 2; }
     return { y: [[y[0][0] / n[0], y[0][1] / n[0]], [y[1][0] / n[1], y[1][1] / n[1]]], cls: cls, none: none, w: w, S: keep ? S : null, extra: c.extra ? [c.control ? paired(join(S, 'pc')) : null, c.mixed ? paired(join(S, 'la')) : null] : null };
   }
-  /* the hottest summer and the strongest storm a planting lives through before each check */
+  /* the hottest summer and the strongest storm a planting lives through before each survey */
   function events(c, w, q) { var T = c.T[q], o = { dhw: 0, kt: 0, heat: [], storms: [] }; for (var j = 0; j < 4; j++) { var y = 2027 + j - c.t0, te = y + C.peakDay / 365; if (te > 0 && te <= T) { o.dhw = Math.max(o.dhw, C.heat[w.hy[j]]); o.heat.push([2027 + j, C.y0 + w.hy[j], C.heat[w.hy[j]]]); } var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) { o.kt = Math.max(o.kt, st[2]); o.storms.push([2027 + j, st[1], st[0], st[2]]); } } } return o; }
 
   /* the weather and chance of run i, without planting it */

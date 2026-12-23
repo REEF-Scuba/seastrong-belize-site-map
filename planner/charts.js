@@ -200,20 +200,23 @@
   }
 
   /* ---------- time, heat and storms ---------- */
-  /* What happens when: ripe seasons, storm seasons, the hottest weeks, planting and checks */
+  /* What happens when: ripe seasons, storm seasons, the hottest weeks, planting, surveys and the time for the analysis */
   function timeline(d, names, narrow) {
     return fit(narrow, 330, 1000, function (W, sm) {
-      var SM = root.SM, ck = SM.checks(d), t0 = SM.T0[d.start], eco = SM.SP[d.sp].eco, ripe = (root.RIPE && root.RIPE[d.sp] || {}).seed, a = 2027, z = t0 + ck[1], R = [], s = '', y;
+      var SM = root.SM, ck = SM.checks(d), t0 = SM.T0[d.start], eco = SM.SP[d.sp].eco, ripe = (root.RIPE && root.RIPE[d.sp] || {}).seed, a = 2027, s1 = t0 + ck[0], s2 = t0 + ck[1], z = 2031 + 59 / 365, R = [], s = '', y;
       if (ripe) R.push([eco === 'coral' ? (d.sp === 'brood' ? 'Larvae' : 'Spawning') : eco === 'seagrass' ? 'Ripe fruit' : 'Propagule season', COL[0], (ripe[0] - 1) / 12, ripe[1] / 12]);
       R.push(['Storm season', '#8fa3ab', 5 / 12, 11 / 12]); if (eco === 'coral') R.push(['Hottest weeks', '#dfb04a', .692, .883]);
-      var l = Math.ceil(Math.max.apply(0, R.map(function (q) { return tw(q[0]); }).concat([tw('Planting', 1)]))) + (sm ? 12 : 26), r = 34, t = 28, rh = sm ? 32 : 36, bh = sm ? 13 : 16, X = function (v) { return l + (W - l - r) * (v - a) / (z - a); }, k = X(1) - X(0), yb = t + R.length * rh + 20, H = yb + 54;
-      for (y = a; y < z; y++) { var full = y + 1 <= z, lab = k > 38 ? y : k < 26 && (y - a) % 2 ? '' : '’' + String(y).slice(2), w = tw(lab); s += L(X(y), t - 8, X(y), yb, GRID); if (full) s += T(X(y + .5), 13, lab, { a: 'middle' }); else if (X(y) + 3 + w <= W) s += T(X(y) + 3, 13, lab, {}); }
-      R.forEach(function (q, i) { var y1 = t + i * rh + (rh - bh) / 2; s += T(0, y1 + bh / 2 + 4.5, q[0], { c: 'i' }); for (y = a; y < z; y++) { var p = y + q[2], e = Math.min(z, y + q[3]); if (e > p) s += box(X(p), y1, X(e) - X(p), bh, q[1], 'rx="' + (sm ? 4 : 5) + '"'); } });
-      s += T(0, yb + 4.5, 'Planting', { c: 's' }) + L(X(t0), t - 8, X(t0), yb, INK, 1.4) + ck.map(function (c) { return L(X(t0 + c), t - 8, X(t0 + c), yb, DASH, 1.4, '5 4'); }).join('') + L(X(t0), yb, X(t0 + ck[1]), yb, INK, 4);
-      s += '<circle cx="' + r1(X(t0)) + '" cy="' + yb + '" r="7.5" fill="#fff" stroke="' + INK + '" stroke-width="3.6"/>' + ck.map(function (c) { return '<circle cx="' + r1(X(t0 + c)) + '" cy="' + yb + '" r="8" fill="' + INK + '" stroke="#fff" stroke-width="1.6"/>'; }).join('');
-      var wh = month(t0), q = [['Planted', k > 70 ? wh : '', t0], ['First check', Math.round(ck[0] * 12) + ' months', t0 + ck[0]], ['Last check', Math.round(ck[1] * 12) + ' months', t0 + ck[1]]];
-      if (k < 34) q.shift(); spread(q.map(function (e) { return { x: X(e[2]), w: Math.max(tw(e[0], 1), tw(e[1])), q: e }; }), 10, 0, W).forEach(function (e) { s += T(e.x, yb + 28, e.q[0], { a: 'middle', c: 's' }) + (e.q[1] ? T(e.x, yb + 46, e.q[1], { a: 'middle' }) : ''); });
-      return [H, s, 'Timeline from 2027 to 2031. Planted in ' + wh + ', first check after ' + q[q.length - 2][1] + ', last check after ' + q[q.length - 1][1] + '. Each year: ' + R.map(function (e) { return e[0].toLowerCase() + ', ' + (e[0] === 'Hottest weeks' ? 'mid September to mid November' : MONTH[Math.round(e[2] * 12)] + ' to ' + MONTH[Math.ceil(e[3] * 12) - 1]); }).join('; ') + '.'];
+      var l = Math.ceil(Math.max.apply(0, R.map(function (q) { return tw(q[0]); }).concat([tw('Field work', 1), tw('Analysis', 1)]))) + (sm ? 12 : 26), r = sm ? 6 : 34, t = 28, rh = sm ? 32 : 36, bh = sm ? 13 : 16, X = function (v) { return l + (W - l - r) * (v - a) / (z - a); }, k = X(1) - X(0), yb = t + R.length * rh + 20, ya = yb + 82, H = ya + 40;
+      for (y = a; y < z; y++) { var full = y + 1 <= z, lab = k > 38 ? y : '’' + String(y).slice(2), w = tw(lab); s += L(X(y), t - 8, X(y), yb, GRID); if (full) s += T(X(y + .5), 13, lab, { a: 'middle' }); }
+      /* the seasons matter until the last survey */
+      R.forEach(function (q, i) { var y1 = t + i * rh + (rh - bh) / 2; s += T(0, y1 + bh / 2 + 4.5, q[0], { c: 'i' }); for (y = a; y < s2; y++) { var p = y + q[2], e = Math.min(s2, y + q[3]); if (e > p) s += box(X(p), y1, X(e) - X(p), bh, q[1], 'rx="' + (sm ? 4 : 5) + '"'); } });
+      s += T(0, yb + 4.5, 'Field work', { c: 's' }) + L(X(t0), t - 8, X(t0), yb, INK, 1.4) + [s1, s2].map(function (c) { return L(X(c), t - 8, X(c), yb, DASH, 1.4, '5 4'); }).join('') + L(X(t0), yb, X(s1), yb, INK, 4) + L(X(s1), yb, X(s2), yb, INK, 2, '3 5');
+      s += '<circle cx="' + r1(X(t0)) + '" cy="' + yb + '" r="7.5" fill="#fff" stroke="' + INK + '" stroke-width="3.6"/><circle cx="' + r1(X(s1)) + '" cy="' + yb + '" r="8" fill="' + INK + '" stroke="#fff" stroke-width="1.6"/><circle cx="' + r1(X(s2)) + '" cy="' + yb + '" r="6.8" fill="#fff" stroke="' + INK + '" stroke-width="2" stroke-dasharray="3 2.6"/>';
+      var mo = function (v) { var m = month(v); return sm ? m.slice(0, 3) + m.slice(-5) : m; }, q = [['Planted', mo(t0), t0], [sm ? 'Survey' : 'Follow-up survey', mo(s1), s1], [sm ? 'Optional' : 'Optional survey', mo(s2), s2]];
+      spread(q.map(function (e) { return { x: X(e[2]), w: Math.max(tw(e[0], 1), tw(e[1])), q: e }; }), sm ? 8 : 14, 0, W).forEach(function (e) { s += T(e.x, yb + 28, e.q[0], { a: 'middle', c: 's' }) + T(e.x, yb + 46, e.q[1], { a: 'middle' }); });
+      /* what is left for the analysis */
+      s += T(0, ya + 4.5, 'Analysis', { c: 's' }) + box(X(s1), ya - bh / 2, X(z) - X(s1), bh, '#a9d6da', 'rx="' + (sm ? 4 : 5) + '"') + T(X(z), ya + bh / 2 + 19, 'Project ends, ' + (sm ? 'Feb 2031' : 'February 2031'), { a: 'end' });
+      return [H, s, 'Timeline from 2027 to 2031. Planted in ' + month(t0) + ', follow-up survey in ' + month(s1) + ' after ' + Math.round(ck[0] * 12) + ' months, optional survey in ' + month(s2) + ' after ' + Math.round(ck[1] * 12) + ' months. Analysis from the first survey until the project ends in February 2031. Each year: ' + R.map(function (e) { return e[0].toLowerCase() + ', ' + (e[0] === 'Hottest weeks' ? 'mid September to mid November' : MONTH[Math.round(e[2] * 12)] + ' to ' + MONTH[Math.ceil(e[3] * 12) - 1]); }).join('; ') + '.'];
     });
   }
 
@@ -354,7 +357,7 @@
      Shared by fan (share alive), area (living area) and cycle (numbers in the decades after). */
   function series(f, narrow, q) {
     var o = q.o || {}, t0 = q.t0 || 0, num0 = function (r) { return r && ok(r[0]); }, good = function (r) { return ok(r[3]); };
-    var R = [0, 1].map(function (a) { var r = (f && f[a] || []).filter(num0); if (!ok(q.last)) return r; /* nothing is drawn past the last check */
+    var R = [0, 1].map(function (a) { var r = (f && f[a] || []).filter(num0); if (!ok(q.last)) return r; /* nothing is drawn past the last survey */
       var i = r.findIndex(function (e) { return e[0] > q.last + 1e-6; }); if (i < 1) return i < 0 ? r : []; var p = r[i - 1], n = r[i], k = (q.last - p[0]) / (n[0] - p[0]); return r.slice(0, i).concat(k > 1e-6 ? [p.map(function (v, j) { return ok(v) && ok(n[j]) ? v + (n[j] - v) * k : null; })] : []); });
     var F = R.map(function (r) { return r.filter(good); }), arms = [0, 1].filter(function (a) { return F[a].length; }), NM = [0, 1].map(function (a) { return o.names && o.names[a] ? cap(o.names[a]) : ''; }), who = function (a) { return NM[a] || 'Method ' + 'AB'[a]; };
     var at = function (a, t, j) { var r = F[a], i = 0; while (i < r.length - 1 && r[i + 1][0] < t) i++; var p = r[i], n = r[Math.min(i + 1, r.length - 1)], k = n[0] > p[0] ? clamp((t - p[0]) / (n[0] - p[0]), 0, 1) : 0; return ok(p[j]) && ok(n[j]) ? p[j] + (n[j] - p[j]) * k : p[j]; };
@@ -400,9 +403,9 @@
       return [H, s + words + tail + sl, q.say + ' ' + arms.map(function (a) { return who(a) + ': ' + (q.start ? val(F[a][0][3]) + ' at planting, ' : '') + marks.map(function (c, i) { return val(at(a, c, 3)) + (q.when ? q.when(c, i) : ' in ' + Math.floor(t0 + c + 1e-6)); }).join(', ') + ' in the median run, half of all runs ' + val(at(a, last, 2)) + ' to ' + val(at(a, last, 4)) + ' at the end'; }).join('. ') + '.' + (o.unit ? ' Unit: ' + o.unit + '.' : '')];
     });
   }
-  var WHEN = function (c, i) { return i ? ' at the last check' : ' at the first check'; };
+  var WHEN = function (c, i) { return i ? ' in March 2029' : ' in August 2028'; };
   function checksOf(c) { return (c || []).filter(ok); }
-  function named(c) { return c.map(function (v, i) { return [v, i ? 'Last check' : 'First check']; }); }
+  function named(c) { return c.map(function (v, i) { return [v, i ? 'Optional survey' : 'Survey']; }); }
   /* Share alive through time */
   function fan(f, checks, narrow, o) { o = o || {}; var c = checksOf(checks); return series(f, narrow, { o: o, t0: o.t0, pad: o.t0 ? .14 : 0, top: 1, step: .25, tick: pct, val: pc, when: c.length ? WHEN : null, marks: c.length ? c : null, lines: named(c), last: c[c.length - 1], say: 'Modeled share alive ' + (o.t0 ? 'after planting in ' + month(o.t0) : 'against years after planting') + '.' }); }
   /* Living area through time, in square meters per 100 planted */
