@@ -1,5 +1,5 @@
 /* Does the simulated runs away from the page, so nothing freezes. */
-importScripts('climate.js?v=20261223d', 'model.js?v=20261223d', 'grow.js?v=20261223d');
+importScripts('climate.js?v=20261223e', 'model.js?v=20261223e', 'grow.js?v=20261223e');
 var stop = 0, last = 0; /* stop: runs up to this number are out of date. last: the newest life-cycle request */
 onmessage = function (e) {
   var m = e.data; if (m.k === 'stop') { stop = m.id; return; }
@@ -11,13 +11,13 @@ onmessage = function (e) {
       postMessage({ k: 'part', id: m.id, from: base, y: y, cls: cls, wx: wx }, [y.buffer, cls.buffer, wx.buffer]); base += B;
       if (base < N) { setTimeout(batch, 0); return; }
       postMessage({ k: 'done', id: m.id, none: no.map(function (r) { return r.map(function (v) { return v / N; }); }), extra: c.extra ? [c.control ? ex[0] / N : null, c.mixed ? ex[1] / N : null] : null });
-      postMessage({ k: 'fan', id: m.id, f: SM.fan(c, N, 47), calm: SM.calm(c, 1500), area: GROW.area(c, 1500, 40), breed: GROW.breeders(c, 1500, GROW.lastSeason(c)) });
+      postMessage({ k: 'fan', id: m.id, f: SM.fan(c, N, 47), calm: SM.calm(c, 1500), area: GROW.area(c, 1500), breed: GROW.breeders(c, 1500, GROW.lastSeason(c)) });
     })();
   }
   /* one design change at a time, on the same runs */
   if (m.k === 'alts') { (function next(i) { if (i >= m.list.length || stop >= m.id) { if (i >= m.list.length) { var g = SM.smallestGap(m.d, m.hi, 500); postMessage({ k: 'gap', id: m.id, g: g }); setTimeout(function () { if (stop < m.id) postMessage({ k: 'naive', id: m.id, v: SM.naive({ sites: m.d.sites, arr: m.d.arr, pieces: m.d.pieces, reps: m.d.reps, control: m.d.control, mixed: m.d.mixed, patch: SM.PATCH[m.d.patch] }, m.p, 1500) }); }, 0); } return; } postMessage({ k: 'alt', id: m.id, i: i, r: SM.quick(m.list[i], m.n, m.q) }); setTimeout(function () { next(i + 1); }, 0); })(0); }
   /* one assumption at a time, at its low and its high end */
   if (m.k === 'assume') { (function next(i) { if (i >= m.list.length || stop >= m.id) return; postMessage({ k: 'assume', id: m.id, i: i, lo: m.list[i][0] ? SM.summary(m.list[i][0], m.n) : null, hi: m.list[i][1] ? SM.summary(m.list[i][1], m.n) : null }); setTimeout(function () { next(i + 1); }, 0); })(0); }
-  /* the decades after the project */
-  if (m.k === 'life') { last = m.req; var cl = SM.prep(m.d); postMessage({ k: 'life', id: m.id, req: m.req, f: GROW.project(cl, m.o, m.n) }); setTimeout(function () { if (last === m.req && stop < m.id) postMessage({ k: 'hold', id: m.id, req: m.req, v: GROW.hold(cl, m.o, 160) }); }, 30); }
+  /* the years after planting: numbers, size and living area */
+  if (m.k === 'life') { last = m.req; var cl = SM.prep(m.d), pr = GROW.project(cl, m.o, m.n); pr.cross = GROW.crossings(pr); pr.size = GROW.sizes(cl, m.o); postMessage({ k: 'life', id: m.id, req: m.req, f: pr }); setTimeout(function () { if (last === m.req && stop < m.id) postMessage({ k: 'hold', id: m.id, req: m.req, v: GROW.hold(cl, m.o, 160) }); }, 30); }
 };

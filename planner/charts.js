@@ -127,7 +127,7 @@
 
   /* calendar axis: a tick at each new year with the label in the middle of the year, or a label every five or ten years on a long axis */
   function years(X, a, z, y) {
-    var s = '', v, k = X(1) - X(0), st = z - a <= 9 ? 1 : k * 5 > 46 ? 5 : 10;
+    var s = '', v, k = X(1) - X(0), st = z - a <= 9 || z - a <= 12 && k > 30 ? 1 : k * 5 > 46 ? 5 : 10;
     if (st > 1) { for (v = Math.ceil(a / st) * st; v <= z; v += st) s += L(X(v), y, X(v), y + 6, BASE) + T(X(v), y + 23, v, { a: 'middle' }); return s; }
     var full = k > tw('2028') + 6; /* all years in one form: 2028 or ’28 */
     for (v = Math.floor(a); v < z; v++) { var p = Math.max(v, a), q = Math.min(v + 1, z), n = full ? v : '’' + String(v).slice(2); if (v > a) s += L(X(v), y, X(v), y + 6, BASE); if (X(q) - X(p) > tw(n) + 1) s += T((X(p) + X(q)) / 2, y + 23, n, { a: 'middle' }); }
@@ -378,6 +378,11 @@
       arms.forEach(function (a) { marks.concat(q.start ? [first] : []).forEach(function (c) { var x = X(t0 + c), y = yc(a, c, 3); taken.push([x - 8.5, y - 8.5, x + 8.5, y + 8.5]); pins.push([x - 8, y - 8, x + 8, y + 8]); }); for (var x0 = X(t0 + first), y0a = yc(a, first, 3); x0 < X(Z); x0 += 3) { var y1a = yc(a, (x0 + 3 - l) / (W - l - r) * (Z - A) + A - t0, 3); taken.push([x0, Math.min(y0a, y1a) - 2.5, x0 + 3, Math.max(y0a, y1a) + 2.5]); y0a = y1a; } });
       marks.slice(0, -1).forEach(function (c) { arms.slice().sort(function (m, n) { return at(n, c, 3) - at(m, c, 3); }).forEach(function (a) { var x = X(t0 + c), y = yc(a, c, 3), v = val(at(a, c, 3)); want.push([[x, y - 13, 'middle'], [x + 5, y - 13, 'middle'], [x - 5, y - 13, 'middle'], [x + 9, y - 13, 'middle'], [x - 9, y - 13, 'middle'], [x, y + 22, 'middle'], [x + 12, y - 9, 'start'], [x + 12, y + 18, 'start'], [x - 12, y - 9, 'end'], [x - 12, y + 18, 'end'], [x + 12, y + 4.5, 'start'], [x - 12, y + 4.5, 'end']].map(function (p) { return { x: p[0], y: p[1], a: p[2], s: v, c: 's', boxes: [area4(p[0], p[1], v, 1, p[2])] }; })); }); });
       if (q.start && arms.length && X(t0 + marks[0]) - X(t0 + first) > 44) { var x0 = X(t0 + first) - 6.5, ys = arms.map(function (a) { return yc(a, first, 3); }), y1 = Math.min.apply(0, ys), y2 = Math.max.apply(0, ys), tries = []; [0, 5, 10, 15, 20, 26].forEach(function (d) { tries.push([x0, y1 - 14 - d]); if (d < 11) tries.push([x0, y2 + 22 + d], [x0, y1 + 22 + d], [x0, y2 - 14 - d]); }); want.unshift(tries.map(function (p) { return { x: p[0], y: p[1], a: 'start', s: 'planted', c: 'i', boxes: [area4(p[0], p[1], 'planted', 0, 'start').map(function (v, i) { return i === 2 ? v + 9 : v; })] }; })); }
+      /* the point where one method overtakes the other */
+      var rings = ''; if (arms.length === 2) (q.cross || []).filter(function (c) { return c[0] > first + .02 && c[0] < last - .02; }).slice(0, 3).forEach(function (c, i) {
+        var x = X(t0 + c[0]), y = yc(0, c[0], 3); rings += '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="9.5" fill="#fff" fill-opacity=".35" stroke="' + INK + '" stroke-width="2.2"/>'; taken.push([x - 11, y - 11, x + 11, y + 11]); pins.push([x - 11, y - 11, x + 11, y + 11]);
+        if (!i) { var tries = []; [16, 30, 46, 64, 84, 106].forEach(function (d) { tries.push([x + 13, y - d, 'start'], [x, y - d - 4, 'middle'], [x + 13, y + d + 9, 'start'], [x - 13, y - d, 'end']); }); want.unshift(tries.map(function (p) { return { x: p[0], y: p[1], a: p[2], s: 'Lines cross', c: 's', boxes: [area4(p[0], p[1], 'Lines cross', 1, p[2])] }; })); }
+      });
       /* a label that finds no free place is left out; its value is still in the tooltip */
       var busy = taken.slice(); settle(want, taken, W).forEach(function (p) { var b = p.boxes[0]; if (b[0] < l - 8 || b[2] > W || busy.some(function (u) { return lap(b, u) > 5; })) return; busy.push(b); words += T(p.x, p.y, p.s, { a: p.a, c: p.c }); no.push(b); });
 
@@ -391,14 +396,14 @@
       s += back.map(function (a) { var out = '', p = [], close = function () { if (p.length) out += path(p, COL[a], 3, same && !a ? 'stroke-dasharray="9 12"' : ''); p = []; }; R[a].forEach(function (e) { if (good(e)) p.push([X(t0 + e[0]), Y(Math.min(e[3], top))]); else close(); }); close(); return out; }).join('');
       /* markers; two in the same place stand side by side */
       s += back.map(function (a) { return marks.concat(q.start ? [first] : []).map(function (c, i) { var y = yc(a, c, 3), dx = arms.length === 2 && Math.abs(y - yc(1 - a, c, 3)) < 11 ? (i === marks.length - 1 ? (a ? 0 : -13) : i >= marks.length ? (a ? 13 : 0) : a ? 6.5 : -6.5) : 0; return mark(X(t0 + c) + dx, y, a ? 6.9 : 6.7, a); }).join(''); }).join('');
-      var tail = ends(arms.map(function (a, i) { return { y: yc(a, last, 3), arm: a, t: [[end(a), 's']].concat(nm[i].map(function (n) { return [n, '']; })) }; }), X(Z) + 13, t - 9, H - 2, y0, tight);
+      s += rings; var tail = ends(arms.map(function (a, i) { return { y: yc(a, last, 3), arm: a, t: [[end(a), 's']].concat(nm[i].map(function (n) { return [n, '']; })) }; }), X(Z) + 13, t - 9, H - 2, y0, tight);
       /* upright slices at least 24 px wide, so that any moment can be read. In yearly data each stands on a year of the data */
       var u0 = t0 + first, slices = [], sl = '', n = Math.max(3, Math.floor((X(Z) - X(u0)) / 26)), w = (Z - u0) / n, g, e = q.whole && arms.length ? F[arms[0]].map(function (r) { return t0 + r[0]; }) : [], px = 12 / (X(1) - X(0));
       if (e.length > 1) { n = e.length - 1; g = Math.min(n, Math.ceil(24 * n / (X(Z) - X(u0)))); while (n % g) g++; for (k = 0; k <= n; k += g) slices.push([k ? (e[k] + e[k - g]) / 2 : e[0] - px, k < n ? (e[k] + e[k + g]) / 2 : Z + px, e[k]]); }
       else for (k = 0; k < n; k++) slices.push([u0 + w * k, u0 + w * (k + 1), u0 + w * (k + .5)]);
       if (arms.length) slices.forEach(function (e, i) {
         var p = e[0], w = e[1] - p, m = e[2], name = ''; if (q.start && !i) { m = p; name = 'at planting'; } if (!q.whole) lines.forEach(function (c) { var u = t0 + c[0]; if (u >= p - 1e-6 && u <= p + w + 1e-6) { m = u; name = c[1]; } });
-        sl += tip('<b>' + (long ? r1(m) + ' years after planting' : q.whole ? Math.floor(m + 1e-6) : month(m)) + '</b>' + (name ? ', ' + name.toLowerCase() : '') + arms.map(function (a) { if (hole(a, m - t0)) return '<br>' + esc(who(a)) + ': no value'; var g = function (j) { return esc(val(at(a, m - t0, j))); }; return '<br>' + esc(who(a)) + ': ' + g(3) + (o.unit ? ' ' + esc(o.unit) : '') + (ok(at(a, m - t0, 2)) ? ' (' + g(2) + ' to ' + g(4) + ')' : ''); }).join('') + '<br>Median run (half of all runs)', box(X(p), t, X(p + w) - X(p), ph, 'transparent') + L(X(m), t, X(m), y0, INK, 1.2, '', 'class="hair"'));
+        sl += tip('<b>' + (long ? r1(m) + ' years after planting' : q.whole ? Math.floor(m + 1e-6) : month(m)) + '</b>' + (name ? ', ' + name.toLowerCase() : '') + arms.map(function (a) { if (hole(a, m - t0)) return '<br>' + esc(who(a)) + ': no value'; var g = function (j) { return esc(val(at(a, m - t0, j))); }; return '<br>' + esc(who(a)) + ': ' + g(3) + (o.unit ? ' ' + esc(o.unit) : '') + (ok(at(a, m - t0, 2)) ? ' (' + g(2) + ' to ' + g(4) + ')' : ''); }).join('') + '<br>' + (q.foot || 'Median run (half of all runs)'), box(X(p), t, X(p + w) - X(p), ph, 'transparent') + L(X(m), t, X(m), y0, INK, 1.2, '', 'class="hair"'));
       });
       return [H, s + words + tail + sl, q.say + ' ' + arms.map(function (a) { return who(a) + ': ' + (q.start ? val(F[a][0][3]) + ' at planting, ' : '') + marks.map(function (c, i) { return val(at(a, c, 3)) + (q.when ? q.when(c, i) : ' in ' + Math.floor(t0 + c + 1e-6)); }).join(', ') + ' in the median run, half of all runs ' + val(at(a, last, 2)) + ' to ' + val(at(a, last, 4)) + ' at the end'; }).join('. ') + '.' + (o.unit ? ' Unit: ' + o.unit + '.' : '')];
     });
@@ -408,10 +413,11 @@
   function named(c) { return c.map(function (v, i) { return [v, i ? 'Optional survey' : 'Survey']; }); }
   /* Share alive through time */
   function fan(f, checks, narrow, o) { o = o || {}; var c = checksOf(checks); return series(f, narrow, { o: o, t0: o.t0, pad: o.t0 ? .14 : 0, top: 1, step: .25, tick: pct, val: pc, when: c.length ? WHEN : null, marks: c.length ? c : null, lines: named(c), last: c[c.length - 1], say: 'Modeled share alive ' + (o.t0 ? 'after planting in ' + month(o.t0) : 'against years after planting') + '.' }); }
-  /* Living area through time, in square meters per 100 planted */
-  function area(f, checks, narrow, o) { o = o || {}; var c = checksOf(checks); return series(f, narrow, { o: o, t0: o.t0, pad: o.t0 ? .14 : .1, tick: function (v) { return v >= 1000 ? num(v) : String(v); }, val: two, start: true, marks: c.length ? c : null, lines: named(c), last: c[c.length - 1], when: c.length ? WHEN : null, say: 'Modeled living area per 100 planted ' + (o.t0 ? 'after planting in ' + month(o.t0) : 'against years after planting') + '.' }); }
-  /* Colonies, trees or shoots per 100 planted in the decades after. f[arm] = [[year, p10, p25, p50, p75, p90], ...] */
-  function cycle(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, whole: true, slack: 1, tick: function (v) { return v >= 1000 ? num(v) : String(v); }, val: two, marks: null, lines: ok(o.end) ? [[o.end, 'Project ends']] : [], say: 'Projected number per 100 planted, by year.' }); }
+  /* The years after planting, in calendar years. f[arm] = [[year, p10, p25, p50, p75, p90], ...]. whole: living area with deaths, growth and new corals counted. cycle: numbers alive. grown: size of a survivor */
+  var NUM = function (v) { return v >= 1000 ? num(v) : String(v); };
+  function whole(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, start: true, slack: 1, tick: NUM, val: two, marks: null, last: o.last, lines: o.lines, cross: o.cross, say: 'Living area for every 100 planted by year, with deaths, growth and reproduction counted.' + ((o.cross || []).length ? ' The lines cross in ' + month(o.cross[0][0]) + '.' : '') }); }
+  function cycle(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, slack: 1, tick: NUM, val: two, marks: null, last: o.last, lines: o.lines, say: 'Number alive for every 100 planted, by year.' }); }
+  function grown(f, narrow, o) { o = o || {}; return series(f, narrow, { o: o, cal: true, start: true, slack: 1, tick: NUM, val: two, marks: null, last: o.last, lines: o.lines, foot: 'Typical survivor (half of all)', say: 'Size of a survivor, by year.' }); }
 
   /* One row: where most runs end up. q = [p10, p25, p50, p75, p90] */
   function strip(q, arm, narrow) {
@@ -572,5 +578,5 @@
   /* the entries of a key: [[glyph, words], ...] */
   function key(list) { return list.map(function (q) { return '<span>' + glyph(q[0]) + esc(q[1]) + '</span>'; }).join(''); }
 
-  root.CHART = { survival: survival, waffle: waffle, timeline: timeline, storms: storms, heat: heat, toll: toll, dose: dose, plan: plan, thumb: thumb, fan: fan, area: area, strip: strip, repro: repro, cycle: cycle, life: life, tornado: tornado, trust: trust, key: key, glyph: glyph, dot: dot, COL: COL, esc: esc, pct: pct };
+  root.CHART = { survival: survival, waffle: waffle, timeline: timeline, storms: storms, heat: heat, toll: toll, dose: dose, plan: plan, thumb: thumb, fan: fan, whole: whole, grown: grown, two: two, month: month, strip: strip, repro: repro, cycle: cycle, life: life, tornado: tornado, trust: trust, key: key, glyph: glyph, dot: dot, COL: COL, esc: esc, pct: pct };
 })();

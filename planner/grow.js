@@ -16,8 +16,9 @@
   var step = function (inc, t) { var s = 0, i = 0; for (; i + 1 <= t; i++) s += inc[Math.min(i, inc.length - 1)]; return s + (t - i) * inc[Math.min(i, inc.length - 1)]; };
   var along = function (v, t) { var i = Math.min(v.length - 1, Math.floor(t)), j = Math.min(v.length - 1, i + 1); return v[i] + (v[j] - v[i]) * Math.min(1, t - Math.floor(t)); };
   var LIVE = [1, .9, .834, .605, .503];
-  /* red mangrove: 0.24 m at planting, 0.22 m in the first year (San Andres), then 0.40 m a year (what is left to reach 1.9 m after 4.6 years in Florida) */
-  var tree = function (t, g) { return .24 + (t < 1 ? .22 * t : .22 + .4 * (t - 1)) * g; };
+  /* red mangrove: 0.24 m at planting, 0.4 m in the first year (the middle of three places: 0.22 m on San Andres, about 0.4 m in Caribbean Colombia, about 0.75 m in Chiapas), then 0.35 m a year (what is left to reach 1.9 m after 4.6 years in Florida).
+     Nursery seedlings: 0.40 m tall when planted out, between about 0.23 m on Grand Bahama (Lewis et al. 2025) and about 0.57 m in Chiapas (Reyes Chargoy and Tovilla Hernandez 2002) */
+  var tree = function (t, g) { return .24 + (t < 1 ? .4 * t : .4 + .35 * (t - 1)) * g; };
   /* d(t, g): size of a survivor t years after planting. g: growth factor of the run (1 = typical), log spread sd. live: share of the colony alive. */
   var SIZE = {
     elkBred: { kind: 'coral', d: function (t, g) { return 6.7 + 6.72 * t * g; }, live: [.93], sd: .25 },
@@ -28,7 +29,7 @@
     stagFrag: { kind: 'coral', d: function (t, g) { return 15 + (stag(t + .12) - stag(.12)) * g; }, live: LIVE, sd: .35 },
     stagBred: { kind: 'coral', d: function (t, g) { var t1 = 10.3 / (4 * g); return t < t1 ? 4.7 + 4 * t * g : 15 + (stag(t - t1 + .12) - stag(.12)) * g; }, live: LIVE, sd: .4 },
     redProp: { kind: 'tree', d: function (t, g) { return tree(t, g); }, sd: .45, old: 0 },
-    redNurs: { kind: 'tree', d: function (t, g) { return tree(.75, 1) + (tree(t + .75, g) - tree(.75, g)); }, sd: .45, old: .75 }
+    redNurs: { kind: 'tree', d: function (t, g) { return tree(.4, 1) + (tree(t + .4, g) - tree(.4, g)); }, sd: .45, old: .75 }
   };
   function has(k) { return !!SIZE[k]; }
   /* living area or canopy of one survivor, in square meters */
@@ -53,8 +54,8 @@
   var q5 = function (v) { v.sort(function (a, b) { return a - b; }); var n = v.length; return [.1, .25, .5, .75, .9].map(function (p) { return v[Math.min(n - 1, Math.floor(p * n))]; }); };
   function mean(c, w, a, t) { var x = 0; for (var s = 0; s < c.sites; s++) x += SM.survivalAt(c, w, a, s, t); return x / c.sites; }
   function gz(w, a) { return Math.sqrt(.5) * w.g[0] + Math.sqrt(.5) * (a ? -w.g[1] : w.g[1]); }
-  /* square meters of living coral or canopy per 100 planted, through time: [[t, 10%, 25%, 50%, 75%, 90%] ...] for each method; null where growth has not been worked out */
-  function area(c, n, k) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var out = [], j, i; for (j = 0; j <= k; j++) { var t = c.T[1] * j / k, v = []; for (i = 0; i < n; i++) { var w = SM.luck(c, i); v.push(100 * mean(c, w, a, t) * sqm(key, t, factor(key, gz(w, a)))); } out.push([t].concat(q5(v))); } return out; }); }
+  /* square meters of living coral or canopy per 100 planted at each survey: [[t, 10%, 25%, 50%, 75%, 90%] ...] for each method; null where growth has not been worked out */
+  function area(c, n) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var out = [], j, i; for (j = 0; j < c.T.length; j++) { var t = c.T[j], v = []; for (i = 0; i < n; i++) { var w = SM.luck(c, i); v.push(100 * mean(c, w, a, t) * sqm(key, t, factor(key, gz(w, a)))); } out.push([t].concat(q5(v))); } return out; }); }
   /* how many of 100 planted are able to breed at time t: [10%, 25%, 50%, 75%, 90%] */
   function breeders(c, n, t) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var v = []; for (var i = 0; i < n; i++) { var w = SM.luck(c, i); v.push(100 * mean(c, w, a, t) * fertile(key, t, factor(key, gz(w, a)))); } return q5(v); }); }
 
@@ -73,41 +74,61 @@
     return o;
   }
 
-  /* ---------- the life cycle ----------
+  /* ---------- the years after planting, with deaths, growth and reproduction together ----------
+     Every cohort loses what the survival curve, the summers and the storms take. The ones that live grow, and those able to breed may add new corals or seedlings.
      o: births (new corals or seedlings a year old, for every 100 breeding ones, each year), pieces (broken pieces that take hold, for every 100 colonies, each year),
-     tough (heat tolerance as a multiple of today's), years. Returns numbers per 100 planted in March of each year. */
-  var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' };
-  function lives(k, t0, t1, a, kk) { return SM.alive(a, kk, t1) / SM.alive(a, kk, t0); }
+     tough (heat tolerance as a multiple of today's), years, fine (quarter years for the first ten years). Everything is per 100 planted. */
+  var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' }, PEAK = C.peakDay / 365;
+  function lives(t0, t1, a, kk) { return SM.alive(a, kk, t1) / SM.alive(a, kk, t0); }
   /* Red mangrove from the fifth year on. The plantings behind its curve were followed for 4.6 years at most, and the curve levels off at under 1% a year. From then on, and for new seedlings,
      the yearly losses of the life cycle apply if they are larger: 5% until a tree flowers and 2% after that. Wild forest: 15% of saplings, 4% of trees (Lopez-Hoffman et al. 2007). */
-  function later(base, ripe) { return Math.min(base, .95 + .03 * ripe); }
-  function one(c, a, i, o) {
-    var w = SM.luck(c, i), key = c.d.arms[a], m = c.m[a], sp = c.sp, spk = m.sp, rng = new SM.Rng(SM.mix(4401 + i * 613)), Y = o.years, out = [], s, y, L = C.heat.length, tl = Math.log(o.tough || 1), g = factor(key, gz(w, a));
-    var heat = [], st = [], H0 = c.d.record === 'all' ? 0 : L - 12, nH = L - H0, k = 0; for (y = 0; y < Y; y++) { if (y < 4) heat.push(C.heat[w.hy[y]]); else { if (y % 4 === 0) k = Math.floor(rng.u() * nH); heat.push(C.heat[H0 + (k + y % 4) % nH]); } st.push(y < 4 ? [SM.stormOf[w.st[y]], w.sv[y]] : [SM.stormOf[C.s0 + Math.floor(rng.u() * (C.s1 - C.s0 + 1))], rng.u()]); }
-    var fm = FRAG[spk] ? SM.MAT[FRAG[spk]] : null, nk = NEW[spk], nm = nk ? SM.MAT[nk] : null, tot = new Float64Array(Y + 1);
+  function later(base, ripe, dt) { return Math.min(base, Math.pow(.95 + .03 * ripe, dt)); }
+  function dates(o) { var g = [0], k; if (o.fine) { for (k = 1; k <= Math.min(40, 4 * o.years); k++) g.push(k / 4); for (k = 11; k <= o.years; k++) g.push(k); } else for (k = 1; k <= o.years; k++) g.push(k); return g; }
+  /* one method in run i: numbers alive and square meters of living area at each date */
+  function course(c, a, i, o, g) {
+    var w = SM.luck(c, i), key = c.d.arms[a], m = c.m[a], sp = c.sp, spk = m.sp, rng = new SM.Rng(SM.mix(4401 + i * 613)), Y = o.years, L = C.heat.length, tl = Math.log(o.tough || 1), f = factor(key, gz(w, a)), s, y, j, k, q, z;
+    /* the summers and storms, each put into the step in which it comes: the first four as in the main run, the later ones drawn from the same records, summers in blocks of four that followed one another */
+    var H0 = c.d.record === 'all' ? 0 : L - 12, nH = L - H0, at0 = 0, hit = g.map(function () { return []; }), put = function (e) { if (e.t <= 0 || e.t > Y) return; for (z = 1; z < g.length; z++) if (e.t <= g[z] + 1e-9) { hit[z].push(e); return; } };
+    for (y = 0; y <= Y + 1; y++) {
+      var h, st, u; if (y < 4) { h = C.heat[w.hy[y]]; st = SM.stormOf[w.st[y]]; u = w.sv[y]; } else { if (y % 4 === 0) at0 = Math.floor(rng.u() * nH); h = C.heat[H0 + (at0 + y % 4) % nH]; st = SM.stormOf[C.s0 + Math.floor(rng.u() * (C.s1 - C.s0 + 1))]; u = rng.u(); }
+      if (sp.heat50) put({ t: 2027 + y - c.t0 + PEAK, heat: h }); if (st) put({ t: 2027 + y - c.t0 + st[3] / 365, kt: st[2], u: u });
+    }
+    hit.forEach(function (e) { e.sort(function (p, r) { return p.t - r.t; }); });
+    var fm = FRAG[spk] ? SM.MAT[FRAG[spk]] : null, nk = NEW[spk], nm = nk ? SM.MAT[nk] : null, N = new Float64Array(g.length), A = new Float64Array(g.length);
     for (s = 0; s < c.sites; s++) {
-      var at = SM.siteA(c, w, a, s), lt = SM.tolerance(c, w, s) + tl, adv0 = SM.advantage(sp.adv ? sp : { adv: [0, 0] }, w.adv, c.tw), co = [{ n: 100, t: 0, kind: 0, passed: 0 }]; tot[0] += 100;
-      for (y = 0; y < Y; y++) {
-        var add = 0, bits = 0, storm = st[y][0], sum = 0;
-        for (var j = 0; j < co.length; j++) {
-          var q = co[j], base, age, ad = 0, size, own = m;
-          if (q.kind === 0) { base = lives(key, q.t, q.t + 1, at, m.k); age = (m.young || 0) + q.t + .6; ad = m.kind === 'seed' ? adv0 * SM.fading(age) : 0; size = fertile(key, q.t + .4, g); if (spk === 'red' && y >= 4) base = later(base, size); }
-          else if (q.kind === 1) { own = nm; base = lives(nk, q.t, q.t + 1, nm.a, nm.k); ad = adv0 * SM.fading(q.t + .6); size = fertile(nk, q.t + .4, g); if (spk === 'red') base = later(base, size); }
-          else { own = fm; base = lives(FRAG[spk], q.t, q.t + 1, fm.a, fm.k); size = fertile(FRAG[spk], q.t + .4, g); }
-          bits += q.n; add += q.n * size;
-          var M = sp.heat50 ? SM.heatLoss(sp, heat[y], lt, ad) : 0, kill = .5 * M + .5 * (M > q.passed ? (M - q.passed) / (1 - q.passed) : 0);
-          q.n *= base * (1 - kill) * (storm ? 1 - SM.stormLoss(own, st[y][1], storm[2], q.t + .5) : 1); q.passed = Math.max(q.passed, M); q.t++; sum += q.n;
+      var a0 = SM.siteA(c, w, a, s), lt = SM.tolerance(c, w, s) + tl, adv = SM.advantage(sp.adv ? sp : { adv: [0, 0] }, w.adv, c.tw), born = 0, bits = 0, co = [{ n: 100, t: 0, k: key, a: a0, x: m.k, m: m, old: m.kind === 'seed' ? m.young || 0 : -1, g: f, first: 1, passed: 0 }];
+      N[0] += 100; A[0] += 100 * sqm(key, 0, f);
+      for (k = 1; k < g.length; k++) {
+        var dt = g[k] - g[k - 1], sum = 0, area = 0, whole = Math.abs(g[k] - Math.round(g[k])) < 1e-9;
+        if (Math.abs(g[k - 1] - Math.round(g[k - 1])) < 1e-9) { born = bits = 0; for (j = 0; j < co.length; j++) { q = co[j]; bits += q.n; born += q.n * fertile(q.k, q.t + .4, q.g); } }
+        for (j = 0; j < co.length; j++) {
+          q = co[j]; var base = lives(q.t, q.t + dt, q.a, q.x); if (spk === 'red' && (!q.first || g[k - 1] >= 4)) base = later(base, fertile(q.k, q.t + dt / 2, q.g), dt); q.n *= base;
+          for (z = 0; z < hit[k].length; z++) { var e = hit[k][z], age = q.t + e.t - g[k - 1]; if (e.kt) q.n *= 1 - SM.stormLoss(q.m, e.u, e.kt, age); else { var M = SM.heatLoss(sp, e.heat, lt, q.old < 0 ? 0 : adv * SM.fading(q.old + age)); q.n *= 1 - (.5 * M + .5 * (M > q.passed ? (M - q.passed) / (1 - q.passed) : 0)); q.passed = Math.max(q.passed, M); } }
+          q.t += dt; sum += q.n; area += q.n * sqm(q.k, q.t, q.g);
         }
-        if (o.births && nk) { co.push({ n: add * o.births / 100, t: 1, kind: 1, passed: 0 }); sum += add * o.births / 100; }
-        if (o.pieces && fm) { co.push({ n: bits * o.pieces / 100, t: 0, kind: 2, passed: 0 }); sum += bits * o.pieces / 100; }
-        co = co.filter(function (x) { return x.n > 1e-6; }); tot[y + 1] += Math.min(sum, 1e5);
+        if (whole) {
+          if (o.births && nk) { z = born * o.births / 100; co.push({ n: z, t: 1, k: nk, a: nm.a, x: nm.k, m: nm, old: 0, g: 1, passed: 0 }); sum += z; area += z * sqm(nk, 1, 1); }
+          if (o.pieces && fm) { z = bits * o.pieces / 100; co.push({ n: z, t: 0, k: FRAG[spk], a: fm.a, x: fm.k, m: fm, old: -1, g: 1, passed: 0 }); sum += z; area += z * sqm(FRAG[spk], 0, 1); }
+          co = co.filter(function (r) { return r.n > 1e-6; });
+        }
+        N[k] += Math.min(sum, 1e5); A[k] += Math.min(area, 1e6);
       }
     }
-    for (y = 0; y <= Y; y++) out.push(tot[y] / c.sites); return out;
+    for (k = 0; k < g.length; k++) { N[k] /= c.sites; A[k] /= c.sites; } return { n: N, m2: A };
   }
-  function project(c, o, n) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var R = [], i, y, out = []; for (i = 0; i < n; i++) R.push(one(c, a, i, o)); for (y = 0; y <= o.years; y++) out.push([c.t0 + y].concat(q5(R.map(function (r) { return r[y]; })))); return out; }); }
+  /* all runs: bands of the numbers alive and of the living area at each date, and the share of runs in which method A holds more living area */
+  function project(c, o, n) {
+    var g = dates(o), has2 = c.d.arms.map(has), V = [0, 1].map(function () { return g.map(function () { return [[], []]; }); }), lead = has2[0] && has2[1] ? g.map(function () { return 0; }) : null, i, k, a, r;
+    for (i = 0; i < n; i++) { r = [0, 1].map(function (b) { return has2[b] ? course(c, b, i, o, g) : null; }); for (k = 0; k < g.length; k++) { for (a = 0; a < 2; a++) if (r[a]) { V[a][k][0].push(r[a].n[k]); V[a][k][1].push(r[a].m2[k]); } if (lead && r[0].m2[k] > r[1].m2[k]) lead[k]++; } }
+    var band = function (j) { return [0, 1].map(function (b) { return has2[b] ? g.map(function (t, h) { return [c.t0 + t].concat(q5(V[b][h][j])); }) : null; }); };
+    return { num: band(0), area: band(1), lead: lead ? lead.map(function (v, h) { return [c.t0 + g[h], v / n]; }) : null };
+  }
+  /* size of one survivor through time: [year, middle, half of all] in centimeters across or meters tall */
+  function sizes(c, o) { var g = dates(o), z = .6745; return c.d.arms.map(function (key) { return SIZE[key] ? g.map(function (t) { return [c.t0 + t, null, SIZE[key].d(t, factor(key, -z)), SIZE[key].d(t, 1), SIZE[key].d(t, factor(key, z)), null]; }) : null; }); }
+  /* when the living area of one method overtakes that of the other in the median run: [[year, method], ...] */
+  function crossings(f) { var A = f.area[0], B = f.area[1], out = [], i; if (!A || !B) return out; for (i = 1; i < A.length; i++) { var p = A[i - 1][3] - B[i - 1][3], q = A[i][3] - B[i][3]; if (p * q < 0 && Math.max(A[i][3], B[i][3]) > .02) out.push([A[i - 1][0] + (A[i][0] - A[i - 1][0]) * p / (p - q), q > 0 ? 0 : 1]); } return out; }
   /* the number of yearly new corals per 100 breeding colonies at which half of the runs hold their number or gain over the last ten years; null if even 2,000 are too few */
-  function hold(c, o, n) { return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var up = function (b) { var g = 0; for (var i = 0; i < n; i++) { var r = one(c, a, i, Object.assign({}, o, { births: b })); if (r[o.years] >= r[o.years - 10] && r[o.years] > .5) g++; } return g / n; }; if (up(0) >= .5) return 0; if (up(2000) < .5) return null; var lo = 0, hi = 2000; for (var j = 0; j < 11; j++) { var m = (lo + hi) / 2; if (up(m) >= .5) hi = m; else lo = m; } return hi; }); }
+  function hold(c, o, n) { var q = { pieces: o.pieces, tough: o.tough, years: o.years }, g = dates(q); return c.d.arms.map(function (key, a) { if (!SIZE[key]) return null; var up = function (b) { var u = 0; q.births = b; for (var i = 0; i < n; i++) { var r = course(c, a, i, q, g).n; if (r[q.years] >= r[q.years - 10] && r[q.years] > .5) u++; } return u / n; }; if (up(0) >= .5) return 0; if (up(2000) < .5) return null; var lo = 0, hi = 2000; for (var j = 0; j < 11; j++) { var m = (lo + hi) / 2; if (up(m) >= .5) hi = m; else lo = m; } return hi; }); }
 
   /* ---------- the life cycle by size, for the diagram ----------
      Yearly shares for a typical planting: s survival in a calm year, up and stay by the usual formula for a stage of fixed length (Crouse et al. 1987).
@@ -132,5 +153,5 @@
     return out.map(function (z, i) { var k = left(z[4], i), sh = i === 2 ? [z[2], 0] : share(z[2], z[3]); return { name: z[0], size: z[1], stay: sh[0] * k, up: i === 2 ? null : sh[1] * k, down: null, die: 1 - (sh[0] + sh[1]) * k }; });
   }
 
-  root.GROW = { stages: stages, forest: forest, WILD: WILD, lastSeason: lastSeason, SIZE: SIZE, has: has, sqm: sqm, fertile: fertile, factor: factor, area: area, breeders: breeders, toll: toll, dose: dose, project: project, hold: hold, one: one, stag: stag, live: LIVE };
+  root.GROW = { stages: stages, forest: forest, WILD: WILD, lastSeason: lastSeason, SIZE: SIZE, has: has, sqm: sqm, fertile: fertile, factor: factor, area: area, breeders: breeders, toll: toll, dose: dose, project: project, hold: hold, course: course, dates: dates, sizes: sizes, crossings: crossings, stag: stag, live: LIVE };
 })(typeof self !== 'undefined' ? self : globalThis);

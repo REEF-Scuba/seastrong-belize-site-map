@@ -21,11 +21,11 @@
      Each published planting counts once. Red mangrove: the later losses of Lewis et al. 2025 hold a weak hurricane, so half of them (on the log scale) are left out of the curve.
      The shape k is 0.2 for all mangroves. It gives losses of about 6% a year between the first and the third year, as counted in Belize and on Grand Bahama (7% a year each, McKee 1995, Lewis et al. 2025). */
   var MAT = {
-    redProp: { sp: 'red', kind: 'seed', a: -.75, k: .2, sd: 1.55, se: .32, storm: [.1, .7] },
-    redNurs: { sp: 'red', kind: 'seed', a: -1.64, k: .2, sd: 1.15, se: .48, storm: [.05, .5] },
+    redProp: { sp: 'red', kind: 'seed', a: -.55, k: .2, sd: 1.42, se: .31, storm: [.1, .7] },
+    redNurs: { sp: 'red', kind: 'seed', a: -1.37, k: .2, sd: 1.1, se: .49, storm: [.05, .5] },
     redRoot: { sp: 'red', kind: 'clone', a: .7, k: .2, sd: 1.2, se: 1.2, storm: [.05, .5] },
     blackProp: { sp: 'black', kind: 'seed', a: 1.32, k: .2, sd: .8, se: .5, storm: [.1, .7] },
-    blackNurs: { sp: 'black', kind: 'seed', a: -.44, k: .2, sd: .9, se: .35, storm: [.05, .5] },
+    blackNurs: { sp: 'black', kind: 'seed', a: -.3, k: .2, sd: 1.1, se: .45, storm: [.05, .5] },
     whiteProp: { sp: 'white', kind: 'seed', a: 1.47, k: .2, sd: 1.1, se: .65, storm: [.1, .7] },
     whiteNurs: { sp: 'white', kind: 'seed', a: -.25, k: .2, sd: 1.5, se: .9, storm: [.05, .5] },
     whiteRoot: { sp: 'white', kind: 'clone', a: -.85, k: .2, sd: 1.6, se: 1, storm: [.05, .5] },
@@ -41,18 +41,18 @@
     stagFrag: { sp: 'stag', kind: 'clone', a: -1.65, k: 1, sd: .95, se: .2, storm: [.1, .7] },
     stagBred: { sp: 'stag', kind: 'seed', a: -1.8, k: 1, sd: 1.2, se: .8, storm: [.1, .7], young: 1.2 },
     starMicro: { sp: 'star', kind: 'clone', a: -.71, k: .3, sd: 1.26, se: .6, storm: [.05, .4] },
-    starSettle: { sp: 'star', kind: 'seed', a: 1.15, k: .3, sd: .6, se: .4, storm: [.2, .7], young: 0 },
+    starSettle: { sp: 'star', kind: 'seed', a: 1.53, k: .3, sd: .6, se: .4, storm: [.2, .7], young: 0 },
     broodLarv: { sp: 'brood', kind: 'seed', a: .38, k: .3, sd: .8, se: .5, storm: [.2, .7], young: 0 }
   };
   /* Heat. heat50: °C-weeks at which half the cloned corals of a middle Florida reef die in one summer. slope: how fast deaths climb around that point.
      lt: how much more heat Belize's reefs take than Florida's (natural log), middle and doubt. reef: how much single reefs differ (log).
      adv: how much better young bred corals do at the same heat (log odds of living), middle and doubt; it fades evenly from age five to none at ten.
-     Elkhorn and staghorn values are a joint fit to losses on reefs in Florida, Mexico, the Dominican Republic, Colombia, the Turks and Caicos and Belize. In that fit the advantage comes out at 1.4
-     from deaths alone and at 2.6 from all health classes; 1.6 with a wide doubt is used. Star and brooding corals are estimates, set beside the few counts found. */
+     Elkhorn and staghorn values are a joint fit to the final counts of 68 reefs in Florida in 2023 (open table of Manzello et al. 2025) and to losses on about a dozen reefs in Mexico, the Dominican Republic,
+     Colombia, Barbados, the Turks and Caicos and Belize. In that fit the two species do not differ clearly. The advantage comes out at 1.4 from deaths alone and at 2.6 from all health classes; 1.6 with a wide doubt is used. Star and brooding corals are estimates, set beside the few counts found. */
   var SP = {
     red: { eco: 'mangrove' }, black: { eco: 'mangrove' }, white: { eco: 'mangrove' },
     turtle: { eco: 'seagrass' }, manatee: { eco: 'seagrass' }, shoal: { eco: 'seagrass' },
-    elk: { eco: 'coral', heat50: 8.2, slope: 8.6, lt: [.03, .11], reef: .48, adv: [1.6, 1] }, stag: { eco: 'coral', heat50: 10.4, slope: 8.6, lt: [.03, .1], reef: .26, adv: [1.2, 1.2] },
+    elk: { eco: 'coral', heat50: 10.5, slope: 9.3, lt: [.02, .1], reef: .35, adv: [1.6, 1] }, stag: { eco: 'coral', heat50: 10.2, slope: 9.3, lt: [.02, .09], reef: .21, adv: [1.2, 1.2] },
     star: { eco: 'coral', heat50: 25, slope: 4.2, lt: [0, .2], reef: .4, adv: [0, .9] }, brood: { eco: 'coral', heat50: 14, slope: 4.2, lt: [0, .3], reef: .4, adv: [0, .4] }
   };
   var T0 = { '2027-03': 2027 + 74 / 365, '2027-09': 2027 + 258 / 365, '2028-03': 2028 + 75 / 366 }; /* mid-month */
