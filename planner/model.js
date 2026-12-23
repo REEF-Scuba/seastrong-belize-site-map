@@ -18,14 +18,15 @@
      Survival without extreme weather: S(t) = exp(-exp(a) * t^k), t in years after planting.
      sd: how much plantings of the same kind differ. se: how uncertain the typical planting is. Both act on a.
      storm: share lost when a hurricane passes within 100 km, lowest and highest. young: years old when planted (bred corals).
-     Each published planting counts once. Red mangrove: the later losses of Lewis et al. 2025 hold a weak hurricane, so half of them (on the log scale) are left out of the curve. */
+     Each published planting counts once. Red mangrove: the later losses of Lewis et al. 2025 hold a weak hurricane, so half of them (on the log scale) are left out of the curve.
+     The shape k is 0.2 for all mangroves. It gives losses of about 6% a year between the first and the third year, as counted in Belize and on Grand Bahama (7% a year each, McKee 1995, Lewis et al. 2025). */
   var MAT = {
-    redProp: { sp: 'red', kind: 'seed', a: -.63, k: .07, sd: 1.7, se: .4, storm: [.1, .7] },
+    redProp: { sp: 'red', kind: 'seed', a: -.75, k: .2, sd: 1.55, se: .32, storm: [.1, .7] },
     redNurs: { sp: 'red', kind: 'seed', a: -1.64, k: .2, sd: 1.15, se: .48, storm: [.05, .5] },
     redRoot: { sp: 'red', kind: 'clone', a: .7, k: .2, sd: 1.2, se: 1.2, storm: [.05, .5] },
-    blackProp: { sp: 'black', kind: 'seed', a: 1.53, k: .07, sd: .8, se: .6, storm: [.1, .7] },
-    blackNurs: { sp: 'black', kind: 'seed', a: -.37, k: .2, sd: 1.2, se: .6, storm: [.05, .5] },
-    whiteProp: { sp: 'white', kind: 'seed', a: 1.33, k: .07, sd: .95, se: .6, storm: [.1, .7] },
+    blackProp: { sp: 'black', kind: 'seed', a: 1.32, k: .2, sd: .8, se: .5, storm: [.1, .7] },
+    blackNurs: { sp: 'black', kind: 'seed', a: -.44, k: .2, sd: .9, se: .35, storm: [.05, .5] },
+    whiteProp: { sp: 'white', kind: 'seed', a: 1.47, k: .2, sd: 1.1, se: .65, storm: [.1, .7] },
     whiteNurs: { sp: 'white', kind: 'seed', a: -.25, k: .2, sd: 1.5, se: .9, storm: [.05, .5] },
     whiteRoot: { sp: 'white', kind: 'clone', a: -.85, k: .2, sd: 1.6, se: 1, storm: [.05, .5] },
     turtSeed: { sp: 'turtle', kind: 'seed', a: .32, k: .9, sd: 1.2, se: .6, storm: [.1, .6] },

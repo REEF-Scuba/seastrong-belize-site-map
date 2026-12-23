@@ -51,7 +51,9 @@ The curves of mountainous star coral and the brooding corals are estimates.
 
 Living area is the size of a survivor at its age, times the share alive. Sizes come from measured growth: elkhorn (Lirman 2000, Mendoza Quiroz et al. 2023), staghorn (Ware et al. 2020, Henry et al. 2021) and red mangrove (Robles Sánchez et al. 2021, Craig et al. 2020, with crown width from Price et al. 2024). The area is worked out from the mean diameter. The spread of sizes between corals would add between 9 and 36% for staghorn. Growth does not slow in hot years, which works the other way.
 
-The share able to breed rises with size, and with age for elkhorn and red mangrove. The life cycle of staghorn is measured (Mercado-Molina et al. 2015). The others are worked out from growth and survival, with the formula of Crouse et al. 1987 for a stage of fixed length.
+The share able to breed rises with size, and with age for elkhorn and red mangrove. The life cycle of staghorn is measured (Mercado-Molina et al. 2015), and so is that of red mangrove in a wild forest (López-Hoffman et al. 2007). For planted red mangrove and for elkhorn it is worked out from growth and survival, with the formula of Crouse et al. 1987 for a stage of fixed length.
+
+The projection to 2047 carries the survival curves on. For red mangrove the plantings behind the curve were followed for 4.6 years at most, so from 2031 on young trees lose at least 5% a year and flowering ones 2%. In the wild forest saplings lost 15% and trees 4%.
 
 ## Assumptions
 

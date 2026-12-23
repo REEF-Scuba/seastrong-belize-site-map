@@ -11,8 +11,8 @@
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/hero.css?v=20261223"><link rel="stylesheet" href="planner.css?v=20261223"><link rel="stylesheet" href="charts.css?v=20261223">
-<script src="assets/hero.js?v=20261223" defer></script><script src="climate.js?v=20261223" defer></script><script src="model.js?v=20261223" defer></script><script src="grow.js?v=20261223" defer></script><script src="evidence.js?v=20261223" defer></script><script src="story.js?v=20261223" defer></script><script src="portmap.js?v=20261223" defer></script><script src="art.js?v=20261223" defer></script><script src="charts.js?v=20261223" defer></script><script src="trail.js?v=20261223" defer></script><script src="run.js?v=20261223" defer></script><script src="rates.js?v=20261223" defer></script><script src="app.js?v=20261223" defer></script>
+<link rel="stylesheet" href="assets/hero.css?v=20261223b"><link rel="stylesheet" href="planner.css?v=20261223b"><link rel="stylesheet" href="charts.css?v=20261223b">
+<script src="assets/hero.js?v=20261223b" defer></script><script src="climate.js?v=20261223b" defer></script><script src="model.js?v=20261223b" defer></script><script src="grow.js?v=20261223b" defer></script><script src="evidence.js?v=20261223b" defer></script><script src="story.js?v=20261223b" defer></script><script src="portmap.js?v=20261223b" defer></script><script src="art.js?v=20261223b" defer></script><script src="charts.js?v=20261223b" defer></script><script src="trail.js?v=20261223b" defer></script><script src="run.js?v=20261223b" defer></script><script src="rates.js?v=20261223b" defer></script><script src="app.js?v=20261223b" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the planner</a>
@@ -25,11 +25,12 @@
   <section class="intro wrap">
     <h1>A simulation model for restoration in southern Belize</h1>
     <p class="lead">The planner tests a planting experiment before anything is planted. Five choices set the design: ecosystem, species, two methods, date and layout. The model then plants it 4,000 times. Published studies set how each species survives and, where records exist, how it grows and first reproduces. The record of the Snake Cayes supplies the summers and the storms. The results show how often the experiment would detect the better method, how much would survive, and what the answer depends on.</p>
+    <p class="pick" id="pick">Choose your first ecosystem</p>
   </section>
   <div class="scape" id="scape"><div class="scape-in"><div data-ss-hero></div><div class="zones" id="zones"></div></div></div>
   <div class="trail" id="trail">
     <svg class="line" id="line" aria-hidden="true" focusable="false"></svg>
-    <section class="step first" id="s1" aria-label="Choose an ecosystem"></section>
+    <section class="step first" id="s1" aria-label="The chosen ecosystem" hidden></section>
     <section class="step" id="s2" hidden></section>
     <section class="step" id="s3" hidden></section>
     <section class="step" id="s4" hidden></section>

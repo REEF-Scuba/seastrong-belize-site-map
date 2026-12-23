@@ -1,5 +1,5 @@
 /* Does the simulated runs away from the page, so nothing freezes. */
-importScripts('climate.js?v=20261223', 'model.js?v=20261223', 'grow.js?v=20261223');
+importScripts('climate.js?v=20261223b', 'model.js?v=20261223b', 'grow.js?v=20261223b');
 var stop = 0, last = 0; /* stop: runs up to this number are out of date. last: the newest life-cycle request */
 onmessage = function (e) {
   var m = e.data; if (m.k === 'stop') { stop = m.id; return; }

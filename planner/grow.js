@@ -78,6 +78,9 @@
      tough (heat tolerance as a multiple of today's), years. Returns numbers per 100 planted in March of each year. */
   var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' };
   function lives(k, t0, t1, a, kk) { return SM.alive(a, kk, t1) / SM.alive(a, kk, t0); }
+  /* Red mangrove after the last check. The plantings behind its curve were followed for 4.6 years at most, and the curve levels off at under 1% a year. From then on, and for new seedlings,
+     the yearly losses of the life cycle apply if they are larger: 5% until a tree flowers and 2% after that. Wild forest: 15% of saplings, 4% of trees (Lopez-Hoffman et al. 2007). */
+  function later(base, ripe) { return Math.min(base, .95 + .03 * ripe); }
   function one(c, a, i, o) {
     var w = SM.luck(c, i), key = c.d.arms[a], m = c.m[a], sp = c.sp, spk = m.sp, rng = new SM.Rng(SM.mix(4401 + i * 613)), Y = o.years, out = [], s, y, L = C.heat.length, tl = Math.log(o.tough || 1), g = factor(key, gz(w, a));
     var heat = [], st = [], H0 = c.d.record === 'all' ? 0 : L - 12, nH = L - H0, k = 0; for (y = 0; y < Y; y++) { if (y < 4) heat.push(C.heat[w.hy[y]]); else { if (y % 4 === 0) k = Math.floor(rng.u() * nH); heat.push(C.heat[H0 + (k + y % 4) % nH]); } st.push(y < 4 ? [SM.stormOf[w.st[y]], w.sv[y]] : [SM.stormOf[C.s0 + Math.floor(rng.u() * (C.s1 - C.s0 + 1))], rng.u()]); }
@@ -88,8 +91,8 @@
         var add = 0, bits = 0, storm = st[y][0], sum = 0;
         for (var j = 0; j < co.length; j++) {
           var q = co[j], base, age, ad = 0, size, own = m;
-          if (q.kind === 0) { base = lives(key, q.t, q.t + 1, at, m.k); age = (m.young || 0) + q.t + .6; ad = m.kind === 'seed' ? adv0 * SM.fading(age) : 0; size = fertile(key, q.t + .4, g); }
-          else if (q.kind === 1) { own = nm; base = lives(nk, q.t, q.t + 1, nm.a, nm.k); ad = adv0 * SM.fading(q.t + .6); size = fertile(nk, q.t + .4, g); }
+          if (q.kind === 0) { base = lives(key, q.t, q.t + 1, at, m.k); age = (m.young || 0) + q.t + .6; ad = m.kind === 'seed' ? adv0 * SM.fading(age) : 0; size = fertile(key, q.t + .4, g); if (spk === 'red' && y >= 4) base = later(base, size); }
+          else if (q.kind === 1) { own = nm; base = lives(nk, q.t, q.t + 1, nm.a, nm.k); ad = adv0 * SM.fading(q.t + .6); size = fertile(nk, q.t + .4, g); if (spk === 'red') base = later(base, size); }
           else { own = fm; base = lives(FRAG[spk], q.t, q.t + 1, fm.a, fm.k); size = fertile(FRAG[spk], q.t + .4, g); }
           bits += q.n; add += q.n * size;
           var M = sp.heat50 ? SM.heatLoss(sp, heat[y], lt, ad) : 0, kill = .5 * M + .5 * (M > q.passed ? (M - q.passed) / (1 - q.passed) : 0);
@@ -113,6 +116,10 @@
   /* Measured where a study followed wild colonies. Staghorn: 300 colonies at two sites in Puerto Rico, 2011 to 2013, no storm and no bleaching, both years pooled
      (Mercado-Molina et al. 2015). Classes by total length of living branches. Moves over two classes are added to the nearest one. */
   var WILD = { stag: [['Small', 'under 1 m of branch', .407, .274, null, .319, .5], ['Medium', '1 to 2.5 m of branch', .32, .233, .286, .16, 2], ['Large', 'over 2.5 m of branch', .526, null, .343, .131, 4]] };
+  /* Red mangrove in a wild forest at Lake Maracaibo, Venezuela, 1999 to 2001: every rate as printed (Lopez-Hoffman et al. 2007, Figure 6). The seedlings are those with at least 20% open sky.
+     In shade 29 to 31% live through a year and none passed 70 cm. The three sizes of trees are put together by the number followed (36, 30 and 29). */
+  var FOREST = { red: [['Seedling', 'under 70 cm, open spot', .756, .076, null, .168], ['Sapling', 'over 70 cm tall', .627, .22, null, .153], ['Tree', 'stem of 2 cm or more', .958, null, null, .042]] };
+  function forest(spk) { return FOREST[spk] ? FOREST[spk].map(function (z) { return { name: z[0], size: z[1], stay: z[2], up: z[3], down: z[4], die: z[5] }; }) : null; }
   function when(f, v) { for (var t = 0; t < 40; t += .02) if (f(t) >= v) return t; return 40; }
   function stages(c, a, year) {
     var key = c.d.arms[a], m = c.m[a]; if (!SIZE[key]) return null; var spk = m.sp, y = year || {}, lt = c.sp.heat50 ? c.sp.lt[0] : 0, out;
@@ -125,5 +132,5 @@
     return out.map(function (z, i) { var k = left(z[4], i), sh = i === 2 ? [z[2], 0] : share(z[2], z[3]); return { name: z[0], size: z[1], stay: sh[0] * k, up: i === 2 ? null : sh[1] * k, down: null, die: 1 - (sh[0] + sh[1]) * k }; });
   }
 
-  root.GROW = { stages: stages, WILD: WILD, lastSeason: lastSeason, SIZE: SIZE, has: has, sqm: sqm, fertile: fertile, factor: factor, area: area, breeders: breeders, toll: toll, dose: dose, project: project, hold: hold, one: one, stag: stag, live: LIVE };
+  root.GROW = { stages: stages, forest: forest, WILD: WILD, lastSeason: lastSeason, SIZE: SIZE, has: has, sqm: sqm, fertile: fertile, factor: factor, area: area, breeders: breeders, toll: toll, dose: dose, project: project, hold: hold, one: one, stag: stag, live: LIVE };
 })(typeof self !== 'undefined' ? self : globalThis);

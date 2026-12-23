@@ -21,9 +21,9 @@
     var add = function (id, pts, col, cls) { out.push({ id: id, d: route(pts, small ? 14 : 24), c: col, k: cls || 'go' }); };
     var mark = function (k) { var m = document.querySelector('#s' + k + ':not([hidden]) .mark'); return m ? rc(m) : null; };
     svg.setAttribute('viewBox', '0 0 ' + O.width + ' ' + O.height);
-    var m2 = mark(2), m3 = mark(3), m4 = mark(4), m5 = mark(5), eco = document.querySelector('#s1 .opt[data-on="1"]'), gx = m2 ? m2.x : 0;
+    var m1 = mark(1), m2 = mark(2), m3 = mark(3), m4 = mark(4), m5 = mark(5), gx = m2 ? m2.x : 0;
     if (!m2) { svg.innerHTML = ''; return; }
-    if (eco) { var e = rc(eco); if (small) add('e2', [[gx, e.b - 4], [gx, m2.y]], INK); else { var yb = Math.min(e.b + 34, m2.t - 30); add('e2', [[e.x, e.b - 8], [e.x, yb], [gx, yb], [gx, m2.y]], INK); } }
+    if (m1) add('e2', [[gx, m1.y], [gx, m2.y]], INK);
     /* a fork from one marker to its option cards, and back to the gutter below them */
     function fork(from, cards, next, id, off, colOf) {
       var R = cards.map(function (c) { return { el: c, r: rc(c), on: colOf(c) }; }); if (!R.length) return;
