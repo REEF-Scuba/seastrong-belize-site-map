@@ -1,5 +1,5 @@
 /* Does the simulated runs away from the page, so nothing freezes. */
-importScripts('climate.js?v=20261223e', 'model.js?v=20261223e', 'grow.js?v=20261223e');
+importScripts('climate.js?v=20261223f', 'model.js?v=20261223f', 'grow.js?v=20261223f');
 var stop = 0, last = 0; /* stop: runs up to this number are out of date. last: the newest life-cycle request */
 onmessage = function (e) {
   var m = e.data; if (m.k === 'stop') { stop = m.id; return; }
@@ -19,5 +19,5 @@ onmessage = function (e) {
   /* one assumption at a time, at its low and its high end */
   if (m.k === 'assume') { (function next(i) { if (i >= m.list.length || stop >= m.id) return; postMessage({ k: 'assume', id: m.id, i: i, lo: m.list[i][0] ? SM.summary(m.list[i][0], m.n) : null, hi: m.list[i][1] ? SM.summary(m.list[i][1], m.n) : null }); setTimeout(function () { next(i + 1); }, 0); })(0); }
   /* the years after planting: numbers, size and living area */
-  if (m.k === 'life') { last = m.req; var cl = SM.prep(m.d), pr = GROW.project(cl, m.o, m.n); pr.cross = GROW.crossings(pr); pr.size = GROW.sizes(cl, m.o); postMessage({ k: 'life', id: m.id, req: m.req, f: pr }); setTimeout(function () { if (last === m.req && stop < m.id) postMessage({ k: 'hold', id: m.id, req: m.req, v: GROW.hold(cl, m.o, 160) }); }, 30); }
+  if (m.k === 'life') { last = m.req; var cl = SM.prep(m.d), pr = GROW.project(cl, m.o, m.n); pr.cross = GROW.crossings(pr); pr.size = GROW.sizes(cl, m.o); pr.ratio = m.o.ratio || 1; postMessage({ k: 'life', id: m.id, req: m.req, f: pr }); if (!m.o.skip) setTimeout(function () { if (last === m.req && stop < m.id) postMessage({ k: 'hold', id: m.id, req: m.req, v: GROW.hold(cl, m.o, 160) }); }, 30); }
 };

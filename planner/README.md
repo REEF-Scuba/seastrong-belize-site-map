@@ -26,8 +26,8 @@ Plain HTML, CSS and JavaScript. No build step, no outside requests, no tracking.
 ## One simulated run
 
 1. Draw how well each method does. Survival without extreme heat or storms is `S(t) = exp(-exp(a) * t^k)`, with `t` in years. At `k = 1` the yearly risk stays the same. Under 1 it falls with time, above 1 it rises. `se` is the uncertainty of the median planting and `sd` is how much plantings differ. Both act on `a`.
-2. Draw four summers in sequence from the heat record and four storm seasons from the storm record. The default is the last 12 summers. They form a ring, with 2015 after 2026, so that each summer is used equally often. A planting meets one or two of them before the surveys, and the rest only in the projections.
-3. Draw the Cayes. Half of the spread between plantings lies between Cayes and half between runs. The two methods share 70% of it at a Caye, as they did in Lewis et al. 2025. For corals each Caye also draws how much heat its corals bear at the same satellite reading.
+2. Draw four summers in sequence from the heat record, how hard each of them hits for its satellite heat, and four storm seasons from the storm record. The default is the last 12 summers. They form a ring, with 2015 after 2026, so that each summer is used equally often. A planting meets one or two of them before the surveys, and the rest only in the projections.
+3. Draw the Cayes. Half of the spread between plantings lies between Cayes and half between runs. The two methods share 70% of it at a Caye, as they did in Lewis et al. 2025. For corals each Caye also draws how much heat its corals bear at the same satellite reading. For mangroves the loss in a storm moves from that of a new planting to that of grown trees, 4% to 28%, between the second and the sixth year (Rivera-Monroy et al. 2019).
 4. Plant every piece in a patchy 25 by 20 m site and count the survivors in August 2028 and in March 2029. August 2028 is the follow-up survey at the end of the second field season. March 2029 is an option that is not planned, and about the latest date that leaves time for analysis and publication before the project ends in February 2031. Each survey is tested on its own.
 5. Run the test that fits the layout, two-sided, at the 5% level. It detects the better method when it names the one that would have more survivors at an average Caye in that run, with the method's luck in that run included.
 
@@ -41,25 +41,42 @@ The 5% level holds for the Cayes planted. A statement about Cayes in general wou
 
 Heat is in °C-weeks (degree heating weeks). One °C-week is one week at 1 °C above the average of the warmest month, and only days at least 1 °C above it count. The values are the yearly highest 12-week sums.
 
-The share killed in a summer is `1 / (1 + exp(adv - slope * (ln(heat / heat50) - tolerance)))`. For elkhorn and staghorn `heat50`, `slope`, the shift of Belize and the spread between reefs are a joint fit to two kinds of data. The first is the final count of 68 reefs in Florida after the summer of 2023, set against the peak heat at each reef. It comes from the open survey table of Manzello et al. 2025 (github.com/jrcunning/FLAcro23): counts from mid-December on for Miami and Biscayne, where corals went on dying after the peak, and from November on elsewhere. The curves printed in that paper use the heat on the day of each count, so they are not used here. The second is losses counted or described on about a dozen reefs in Mexico, the Dominican Republic, Colombia, Barbados, the Turks and Caicos and Belize between 2015 and 2024. Each reef has its own tolerance, and about 7% of the corals counted in Florida are taken to have died of other causes. Half of the cloned corals die at 10.5 °C-weeks (80% range 9.4 to 11.5) for elkhorn and at 10.2 (9.4 to 10.9) for staghorn, which is no clear difference. With other cut-off dates or weights both stay between 10.0 and 11.1. Losses of elkhorn at San Andrés (Colombia) are left out, because the study does not lay them to heat.
+The share killed in a summer is `1 / (1 + exp(adv - slope * (ln(heat / heat50) - tolerance)))`. For elkhorn and staghorn the values are a joint fit, in which the tolerance of a reef in a summer is the sum of four parts: the species, the region, the summer in that region, and the reef. The data are:
 
-`adv` is the advantage of young bred corals, in log odds of living. The fit gives 1.4 ± 0.8 from deaths alone and 2.6 ± 0.8 from all health classes. The model takes 1.6 ± 1. With 2.6 ± 0.8 about 78% of the bred elkhorn planted in March 2027 would be alive in August 2028 in place of 70%, and the power would be 97% in place of 91%. The advantage fades evenly from age five to none at ten.
+- the final counts of 68 reefs in Florida after the summer of 2023, set against the peak heat at each reef. They come from the open survey table of Manzello et al. 2025 (github.com/jrcunning/FLAcro23): counts from mid-December on for Miami and Biscayne, where corals went on dying after the peak, and from November on elsewhere. The curves printed in that paper use the heat on the day of each count, so they are not used here
+- the losses of fragments on five Florida reefs from July to November 2015 (Pausch et al. 2018)
+- counts of all elkhorn colonies at three cayes near Placencia, Belize, after the summers of 2023 and 2024, the fate of the elkhorn planted at Laughing Bird Caye in 2006, and the living cover of planted staghorn at Moho Caye and Laughing Bird Caye (Fragments of Hope 2024 and 2025)
+- losses counted or described on about a dozen reefs in Mexico, the Dominican Republic, Colombia, Barbados, the Turks and Caicos, the British Virgin Islands and northern Belize between 2005 and 2024. Losses of elkhorn at San Andrés (Colombia) are left out, because the study does not lay them to heat
 
-The curves of mountainous star coral and the brooding corals are estimates.
+About 9% of the corals counted are taken to have died of other causes. A large count is weighed like one of 50 corals, because corals of one reef share its fate.
+
+The summer needs a value of its own. At the same cayes, at 17 to 19 °C-weeks in both years, 0% to 18% of the elkhorn died in 2023 and 67% to 100% of the rest in 2024. No curve of one heat value can give both. Between the summers of a region the tolerance varies by 0.32 (SD on the natural log scale, 80% range 0.23 to 0.45), between the cayes of southern Belize by 0.22 (0.15 to 0.33), between reefs elsewhere by about 0.4.
+
+In a median summer half of the cloned corals at a median Caye of southern Belize die at 17.7 °C-weeks (80% range 14.2 to 22.1) for elkhorn and at 17.0 (13.6 to 21.4) for staghorn. For Florida the same fit gives 9.7 and 9.3. Without the data from Florida it gives 20.3 and 14.5 for southern Belize. With a large count weighed like 20 or like 100 corals it gives 17.4 and 17.5 for elkhorn, 17.3 and 16.2 for staghorn.
+
+`adv` is the advantage of young bred corals, in log odds of living. The fit gives 1.4 ± 0.8 from deaths alone and 2.5 ± 0.8 from all health classes. The model takes 1.6 ± 1. The advantage fades evenly from age five to none at ten.
+
+The curves of mountainous star coral and the brooding corals are estimates. For star coral the two records found disagree: about 71% of the pieces planted in the Lower Florida Keys were alive after 2023 (Toth et al. 2025), and none of 55 pieces of boulder star coral, a close relative, lived through about 9 °C-weeks at Turneffe in Belize in 2019 (Carne 2020). The curve follows the first and carries a wide doubt.
+
+## Elkhorn in calm years
+
+Fragments of about 10 cm, large fragments of about 30 cm and bred corals share one fit: 21 groups of corals on ten reefs. Each has the log hazard of its reef, of its planting, of its size and of being bred. No reef was found that held both fragments and bred corals through calm years. The good record of the bred corals (52 of 54 alive) may therefore be partly that of their reefs, and the fit takes a share of it off. The size of the bred advantage starts from none, with a standard deviation of 1.5 on the log hazard. With 1 the median bred planting keeps 93% after two years, with 1.5 96% and with 2 97%. Large fragments keep 90% and small ones 59%.
 
 ## Growth, breeding and the life cycle
 
 Living area is the size of a survivor at its age, times the share alive. Sizes come from measured growth: elkhorn (Lirman 2000, Mendoza Quiroz et al. 2023), staghorn (Ware et al. 2020, Henry et al. 2021) and red mangrove (Robles Sánchez et al. 2021, Elster 2000, Reyes Chargoy and Tovilla Hernández 2002 and Craig et al. 2020, with crown width from Price et al. 2024). The area is worked out from the mean diameter. The spread of sizes between corals would add between 9 and 36% for staghorn. Growth does not slow in hot years, which works the other way.
 
-The whole picture joins the three: the number alive, new corals or seedlings, and the size of each. It moves in steps of a quarter of a year for the first ten years and of a year after that, and every summer and storm falls on its date. Both methods of a run meet the same weather. The lines are medians and the bands hold half of the runs. The crossing is the date on which the median of one method overtakes that of the other. That is not the share of runs in which one method holds more, so the page gives both.
+The whole picture joins the three: the number alive, new corals or seedlings, and the size of each. It moves in steps of a quarter of a year for the first ten years and of a year after that, and every summer and storm falls on its date. Both methods of a run meet the same weather. The lines are medians and the bands hold half of the runs. The crossing is the date on which the median of one method overtakes that of the other. That is not the share of runs in which one method holds more, so the page gives both. The number planted can be raised for the first method, up to ten times that of the second, or a hundred times for settlers. It scales the living area and leaves survival as it is. The page also gives the number that would hold as much as 100 of the other method after five years, from the two medians.
 
-The share able to breed rises with size, and with age for elkhorn and red mangrove. The life cycle of staghorn is measured (Mercado-Molina et al. 2015), and so is that of red mangrove in a wild forest (López-Hoffman et al. 2007). For planted red mangrove and for elkhorn it is worked out from growth and survival, with the formula of Crouse et al. 1987 for a stage of fixed length.
+The share able to breed rises with size, and with age for elkhorn and red mangrove. The life cycle of staghorn is measured (Mercado-Molina et al. 2015), and so are that of wild elkhorn, with a calm and a hurricane year (Vardi et al. 2012), and that of red mangrove in a wild forest (López-Hoffman et al. 2007). For planted red mangrove it is worked out from growth and survival, with the formula of Crouse et al. 1987 for a stage of fixed length.
+
+In the projection a hurricane takes fewer of the large elkhorn colonies, as counted by Vardi et al. 2012, and broken pieces come only from colonies of more than about 35 cm: 25 new ones a year for every 100 of them. New corals from spawning start at none. Those that the slider adds are counted from their first birthday, and after that they live on like the best planting of settlers in Curaçao. For red mangrove the ground can be set to a poor peat island, where trees grow at a quarter of the pace.
 
 The projection to 2047 carries the survival curves on. For red mangrove the plantings behind the curve were followed for 4.6 years at most, so from the fifth year on young trees lose at least 5% a year and flowering ones 2%. In the wild forest saplings lost 15% and trees 4%.
 
 ## Assumptions
 
-- storm losses, except of elkhorn fragments (Forrester et al. 2014, Vallès et al. 2026, Garrison and Ward 2008), bred elkhorn (Mendoza Quiroz et al. 2023), staghorn fragments (Calle-Triviño et al. 2020, borrowed for bred staghorn), nursery-grown red mangrove (Lewis et al. 2025, in part) and turtle grass sods (Ruiz-Diaz et al. 2024)
+- storm losses, except of elkhorn fragments (Forrester et al. 2014, Vardi et al. 2012, Vallès et al. 2026, Garrison and Ward 2008), bred elkhorn (Mendoza Quiroz et al. 2023), staghorn fragments (Calle-Triviño et al. 2020, borrowed for bred staghorn), nursery-grown red mangrove (Lewis et al. 2025, in part), red mangrove propagules (McKee et al. 2007, Cahoon et al. 2003, in part), seagrass shoots (one winter storm, Fonseca et al. 1987) and turtle grass sods (Ruiz-Diaz et al. 2024)
 - that a tropical storm takes three tenths of what a hurricane takes
 - the heat curves of mountainous star coral and the brooding corals
 - the patchiness of the ground
@@ -68,7 +85,7 @@ The projection to 2047 carries the survival curves on. For red mangrove the plan
 - rooted white mangrove branches: between the two field groups in that study and nursery seedlings
 - bred staghorn after the first 16 months: survival takes the shape of the fragment curve, growth that of nursery colonies, and the advantage in heat comes from bred elkhorn
 - planted turtle grass seedlings do as well as seedlings that settle by themselves (Whitfield et al. 2004, Kaldy and Dunton 1999)
-- bred elkhorn loses 1.5% a year in calm years. None of the 45 followed died before 2023, so this is a cautious value
+- that the difference between a summer like 2023 and one like 2024 is chance. If a hot summer weakens corals for the next one, two in a row would be worse than shown
 
 ## Evidence marks
 
@@ -76,8 +93,8 @@ The projection to 2047 carries the survival curves on. For red mangrove the plan
 
 ## Checks
 
-- `node test.js` compares the layouts with a second, independently written program, at fixed survival and without weather (the largest gap must stay under 0.025). It prints the results of eleven designs, checks sizes at known ages against the studies, and checks that the bands, the projection and the life cycle agree with the counted runs.
-- In December 2026 the full simulation was written a second time from this description, in another language and with other random numbers, and a third time as a numerical integration. For elkhorn, staghorn and red mangrove all three agree on survival and statistical power to within two percentage points. The second program also works out living area through the years: 204 numbers for the three species, from planting to 2047, agree within the tolerance set for each (7% for areas).
+- `node test.js` compares the layouts with a second, independently written program, at fixed survival and without weather (the largest gap must stay under 0.025). It prints the results of twelve designs, checks sizes at known ages against the studies, and checks that the bands, the projection and the life cycle agree with the counted runs.
+- In December 2026 the full simulation was written a second time from this description, in another language and with other random numbers, and a third time as a numerical integration. For elkhorn, staghorn and red mangrove all three agreed on survival and statistical power to within two percentage points. The second program also works out living area through the years, from planting to 2047. After the last change to the heat curves the second program was run again for seven pairs of methods. Of 426 numbers 423 lie within the tolerance set for each (1.6 percentage points for survival, 1.2 for power, 7% for areas), and the other three miss it by less than a tenth.
 
 ## Adding a study
 
