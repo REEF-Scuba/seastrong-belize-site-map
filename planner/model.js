@@ -157,9 +157,11 @@
     return { d: d, par: par, m: ms, sp: SP[d.sp], t0: T0[d.start], T: checks(d), sites: d.sites, arr: d.arr, pieces: d.pieces, r: reps(d), bs: blockSize(d), control: d.arr === 'blocks' && d.control, mixed: d.arr === 'blocks' && d.mixed, parents: d.parents, gsd: gsd, patch: PATCH[d.patch], z: tw.z !== undefined ? tw.z : Q[d.quality], extra: d.arr === 'blocks' && (d.control || d.mixed), tw: tw, lift: Math.sqrt(1 + .346 * (Math.pow(PATCH[d.patch], 2) + TAU * TAU + gsd * gsd)) };
   }
   /* The draws that every design shares in run i: always the same number, always first. */
-  function draw(rng, all) {
-    var H = C.heat.length, n = all ? H : 12, o = H - n, s = Math.floor(rng.u() * n), j, w = { hy: [], st: [], sv: [] };
-    for (j = 0; j < 4; j++) w.hy.push(o + (s + j) % n);
+  /* rec: which summers may come. 'nino': 2027 from the summers after an El Niño winter, later ones from the last 12 in sequence. 'recent': four in sequence from the last 12. 'all': the same from all years. One draw serves all three, so that the rest of a run stays as it is. */
+  function draw(rng, rec) {
+    var H = C.heat.length, n = rec === 'all' ? H : 12, o = H - n, u = rng.u(), s = Math.floor(u * n), j, w = { hy: [], st: [], sv: [] };
+    if (rec === 'nino') { var k = Math.floor(u * C.nino.length); s = Math.floor((u * C.nino.length - k) * 12); w.hy.push(C.nino[k] - C.y0); for (j = 0; j < 3; j++) w.hy.push(o + (s + j) % 12); }
+    else for (j = 0; j < 4; j++) w.hy.push(o + (s + j) % n);
     for (j = 0; j < 4; j++) { w.st.push(C.s0 + Math.floor(rng.u() * (C.s1 - C.s0 + 1))); w.sv.push(rng.u()); }
     w.tol = rng.n(); rng.u(); w.adv = rng.n(); /* the unused draw keeps every run as it was */
     w.e = [rng.n(), rng.n()]; w.U = rng.n(); w.V = [rng.n(), rng.n()]; w.site = []; for (j = 0; j < 6; j++) w.site.push([rng.n(), rng.n(), rng.n(), rng.n()]);
@@ -200,7 +202,7 @@
 
   function season(c, i, keep) {
     if (c.par) return seasonP(c, i, keep);
-    var rng = new Rng(mix(20261222 + i * 7919)), w = Object.assign(draw(rng, c.d.record === 'all'), { year: years(i) }), gen = genets(rng, c), S = [], s, q, y = [[0, 0], [0, 0]], none = [[0, 0], [0, 0]], n = [0, 0], cls = [0, 0], T = c.T;
+    var rng = new Rng(mix(20261222 + i * 7919)), w = Object.assign(draw(rng, c.d.record), { year: years(i) }), gen = genets(rng, c), S = [], s, q, y = [[0, 0], [0, 0]], none = [[0, 0], [0, 0]], n = [0, 0], cls = [0, 0], T = c.T;
     for (s = 0; s < c.sites; s++) { var P = [0, 1].map(function (arm) { return T.map(function (t) { return expit(logit(survivalAt(c, w, arm, s, t)) * c.lift); }); }); /* pieces differ, which would pull the average toward one half; the stretch keeps it where the studies put it */ var v = site(rng, c, P, gen, keep); S.push(v); for (var a = 0; a < 2; a++) { n[a] += v.n[a]; for (q = 0; q < 2; q++) { y[a][q] += v.alive[a][q]; if (!v.alive[a][q]) none[a][q]++; } } }
     for (q = 0; q < 2; q++) { var hit = test(c, S, q); if (hit) cls[q] = hit === (truth(c, w, 0, T[q]) >= truth(c, w, 1, T[q]) ? 1 : -1) ? 1 : 2; }
     return { y: [[y[0][0] / n[0], y[0][1] / n[0]], [y[1][0] / n[1], y[1][1] / n[1]]], cls: cls, none: none, w: w, S: keep ? S : null, extra: c.extra ? [c.control ? paired(join(S, 'pc')) : null, c.mixed ? paired(join(S, 'la')) : null] : null };
@@ -250,7 +252,7 @@
     var sp = 0, sa = 0, sb = 0, n = A.length, k = S.length; if (c.arr === 'areas') { A.forEach(function (x, i) { sa += x * x; sb += B[i] * B[i]; }); var F = fcrit(n - k, n - k, .025); return sb > F * sa + 1e-12 ? 1 : sa > F * sb + 1e-12 ? -1 : 0; }
     A.forEach(function (x, i) { var p = B[i] + x, e = B[i] - x; sp += p * e; sa += p * p; sb += e * e; }); var r = sp / Math.sqrt(sa * sb + 1e-12), df = n - k - 1, t = r * Math.sqrt(df / (1 - r * r + 1e-12)); return Math.abs(t) > tcrit(df) ? (t > 0 ? 1 : -1) : 0; }
   function seasonP(c, i, keep) {
-    var rng = new Rng(mix(20261222 + i * 7919)), w = even(c, Object.assign(draw(rng, c.d.record === 'all'), { year: years(i) })), pa = parentsOf(c, i), m = c.m[0], S = [], s, q, a, y = [[0, 0], [0, 0]], none = [[0, 0], [0, 0]], n = [0, 0], cls = [0, 0], more = { par: [null, null], spread: [null, null], cls5: [[], []] };
+    var rng = new Rng(mix(20261222 + i * 7919)), w = even(c, Object.assign(draw(rng, c.d.record), { year: years(i) })), pa = parentsOf(c, i), m = c.m[0], S = [], s, q, a, y = [[0, 0], [0, 0]], none = [[0, 0], [0, 0]], n = [0, 0], cls = [0, 0], more = { par: [null, null], spread: [null, null], cls5: [[], []] };
     for (s = 0; s < c.sites; s++) { var A = siteA(c, w, 0, s), L = pa.p.map(function (p) { return c.T.map(function (t) { return logit(alive(A, m.k, t) * weather(c, m, w, t, s, p[1], c.par.f)) * c.lift + p[0] + p[2][s % 6]; }); }), v = siteP(rng, c, L, s, pa.order, keep, pa.mix); S.push(v); for (a = 0; a < 2; a++) { n[a] += v.n[a]; for (q = 0; q < 2; q++) { y[a][q] += v.alive[a][q]; if (!v.alive[a][q]) none[a][q]++; } } }
     for (q = 0; q < 2; q++) { var hit = test(c, S, q); if (hit) cls[q] = c.par.fx * pa.mix > 0 && hit === 1 ? 1 : 2; more.par[q] = parentsDiffer(c, S, q); more.spread[q] = moreVaried(c, S, q);
       for (a = 0; a < 2; a++) { var h = [0, 0, 0, 0, 0]; S.forEach(function (v) { (a ? v.b : v.a)[q].forEach(function (x) { h[x === 0 ? 0 : x < .25 ? 1 : x < .5 ? 2 : x < .75 ? 3 : 4]++; }); }); more.cls5[a].push(h); } }
@@ -260,7 +262,7 @@
   function events(c, w, q) { var T = c.T[q], o = { dhw: 0, kt: 0, heat: [], storms: [] }; for (var j = 0; j < 4; j++) { var y = 2027 + j - c.t0, te = y + C.peakDay / 365; if (te > 0 && te <= T) { o.dhw = Math.max(o.dhw, C.heat[w.hy[j]]); o.heat.push([2027 + j, C.y0 + w.hy[j], C.heat[w.hy[j]], w.year[j]]); } var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) { o.kt = Math.max(o.kt, st[2]); o.storms.push([2027 + j, st[1], st[0], st[2]]); } } } return o; }
 
   /* the weather and chance of run i, without planting it */
-  function luck(c, i) { return even(c, Object.assign(draw(new Rng(mix(20261222 + i * 7919)), c.d.record === 'all'), { year: years(i) })); }
+  function luck(c, i) { return even(c, Object.assign(draw(new Rng(mix(20261222 + i * 7919)), c.d.record), { year: years(i) })); }
   /* a benefit of mixing, seen on the average of a Caye. Parents and spots differ, which weakens an effect on the log odds by the factor lift */
   function mixed(c, a, v) { return c.par && c.par.fx && !a && v > 0 && v < 1 ? expit(logit(v) + c.par.fx * c.par.mean / c.lift) : v; }
   /* survival through time across the first n runs: [t, 10%, 25%, 50%, 75%, 90%] for each method */

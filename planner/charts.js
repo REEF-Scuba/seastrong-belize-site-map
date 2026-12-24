@@ -246,16 +246,18 @@
   }
 
   /* Highest heat stress of each year at the Snake Cayes, with the years the model draws from shaded */
-  function heat(all, narrow) {
+  /* mode: 'nino', 'recent' or 'all'. Circles mark the summers after a winter with an El Niño index of .5 or more; filled ones are those that stand for 2027. */
+  function heat(mode, narrow) {
+    var all = mode === 'all', drawn = mode === 'nino' ? C.nino || [] : [];
     return fit(narrow, 330, 1000, function (W, sm) {
       var h = C.heat, n = h.length, y1 = C.y0 || 1985, l = 38, r = 2, t = all ? 12 : 32, b = 30, k = (W - l - r) / n, top = Math.max(20, Math.ceil(Math.max.apply(0, h) / 4) * 4), H = t + (sm ? 190 : 230) + b;
       var X = function (y) { return l + (y - y1 + .5) * k; }, Y = function (v) { return t + (H - t - b) * (1 - v / top); }, y0 = Y(0), s = '', bars = '', y, from = n - 12, st = k * 5 > 40 ? 5 : 10;
-      if (!all) s += box(l + from * k, t - 8, 12 * k, y0 - t + 8, '#e6f0f2', 'rx="5"') + T(W - r, t - 17, 'Years the model draws from', { a: 'end', c: 's' });
+      if (!all) s += box(l + from * k, t - 8, 12 * k, y0 - t + 8, '#e6f0f2', 'rx="5"') + T(W - r, t - 17, drawn.length ? 'Years drawn for 2028 and later' : 'Years the model draws from', { a: 'end', c: 's' });
       s += grid(l, W - r, Y, steps(top, 4), String) + T(l - 9, y0 + 23, 'Year', { a: 'end' });
       for (y = Math.ceil(y1 / st) * st; y < y1 + n; y += st) if (X(y) - tw(y) / 2 > l + 3) s += T(Math.min(X(y), W - 16), y0 + 23, y, { a: 'middle' });
-      var ng = k > 16 ? n : Math.max(1, Math.floor(n * k / 24)), i, p, e, say, b1, hw; for (i = 0; i < ng; i++) { p = Math.round(i * n / ng); e = Math.round((i + 1) * n / ng); say = b1 = ''; for (y = p; y < e; y++) if (ok(h[y])) { say += ng === n ? '<b>' + (y1 + y) + '</b><br>' + h[y] + ' °C-weeks at the peak' : (say ? '<br>' : '') + '<b>' + (y1 + y) + '</b> ' + h[y] + ' °C-weeks'; b1 += bar(X(y1 + y), y0, Math.min(24, k * (sm ? .8 : .72)), Math.max(1.5, y0 - Y(h[y])), heatColor(h[y])); } hw = Math.max(24, k * (e - p)); if (b1) bars += tip(say, box(l + (p + e) / 2 * k - hw / 2, t - 8, hw, y0 - t + 8, 'transparent', 'rx="4"') + b1, '', 1); }
+      var ng = k > 16 ? n : Math.max(1, Math.floor(n * k / 24)), i, p, e, say, b1, hw; for (i = 0; i < ng; i++) { p = Math.round(i * n / ng); e = Math.round((i + 1) * n / ng); say = b1 = ''; for (y = p; y < e; y++) if (ok(h[y])) { say += ng === n ? '<b>' + (y1 + y) + '</b><br>' + h[y] + ' °C-weeks at the peak' + (C.oni && C.oni[y] >= .5 ? '<br>After an El Niño winter (index +' + C.oni[y].toFixed(1) + ' °C)' : '') + (drawn.indexOf(y1 + y) >= 0 ? '<br>Drawn for the summer of 2027' : '') : (say ? '<br>' : '') + '<b>' + (y1 + y) + '</b> ' + h[y] + ' °C-weeks'; b1 += bar(X(y1 + y), y0, Math.min(24, k * (sm ? .8 : .72)), Math.max(1.5, y0 - Y(h[y])), heatColor(h[y])) + (C.oni && C.oni[y] >= .5 ? '<circle cx="' + r1(X(y1 + y)) + '" cy="' + r1(Math.min(y0 - 1.5, Y(h[y])) - (sm ? 6 : 9)) + '" r="' + (sm ? 2.3 : 3.8) + '" fill="' + (drawn.indexOf(y1 + y) >= 0 ? INK : '#fff') + '" stroke="' + INK + '" stroke-width="' + (sm ? 1.4 : 1.8) + '"/>' : ''); } hw = Math.max(24, k * (e - p)); if (b1) bars += tip(say, box(l + (p + e) / 2 * k - hw / 2, t - 8, hw, y0 - t + 8, 'transparent', 'rx="4"') + b1, '', 1); }
       var hot = h.filter(function (v) { return v >= 12; }).length, mx = Math.max.apply(0, h);
-      return [H, s + bars, 'Yearly peak heat stress at the Snake Cayes, ' + y1 + ' to ' + (y1 + n - 1) + ', in degree Celsius weeks. Highest: ' + mx + ' in ' + (y1 + h.indexOf(mx)) + '. ' + hot + ' years reached 12 or more, the first in ' + (y1 + h.findIndex(function (v) { return v >= 12; })) + '.'];
+      return [H, s + bars, 'Yearly peak heat stress at the Snake Cayes, ' + y1 + ' to ' + (y1 + n - 1) + ', in degree Celsius weeks. Highest: ' + mx + ' in ' + (y1 + h.indexOf(mx)) + '. ' + hot + ' years reached 12 or more, the first in ' + (y1 + h.findIndex(function (v) { return v >= 12; })) + '. Summers after an El Niño winter: ' + (C.oni || []).map(function (v, i) { return v >= .5 ? y1 + i : ''; }).filter(String).join(', ') + (drawn.length ? '. Those of ' + drawn.join(', ') + ' stand for 2027' : '') + '.'];
     });
   }
 
@@ -287,11 +289,13 @@
   }
 
   /* Share killed against heat stress. curves: [{arm, mid, lo, hi, name}], points: [{x, y, n, arm, tip, near}], marks: [[year, heat], ...] */
-  function dose(curves, points, marks, narrow) {
-    curves = Array.isArray(curves) ? curves : []; points = points || []; marks = marks || [];
+  var HEATAX = { from: 0, to: 22, ticks: [0, 4, 8, 12, 16, 20], label: 'Peak heat stress of the summer (°C-weeks)', unit: '°C-weeks', what: 'Share killed in one summer against its peak heat stress, 0 to 22 °C-weeks. ', last: function (n) { return 'The last ' + n + ' summers at the Snake Cayes'; }, any: 'any heat shown', col: heatColor };
+  var WINDAX = { from: 20, to: 130, ticks: [34, 64, 96, 120], label: 'Strongest sustained wind at the site (knots)', unit: 'knots', what: 'Share lost in a storm against the strongest wind at the site, 20 to 130 knots. ', last: function (n) { return 'The ' + n + ' storms with 34 knots or more at the Snake Cayes since 1951'; }, any: 'any wind shown', col: function (v) { return v >= 64 ? '#12313f' : '#8fa3ab'; } };
+  function dose(curves, points, marks, narrow, ax) {
+    ax = ax || HEATAX; curves = Array.isArray(curves) ? curves : []; points = points || []; marks = marks || [];
     return fit(narrow, 330, 580, function (W, sm) {
-      var l = 45, r = 10, t = 16, mx = 22, rug = marks.length ? 26 : 6, ph = sm ? 236 : 276, H = t + ph + rug + 52, names = '', no = [], C2 = curves.filter(function (c) { return c && (c.mid || []).length > 1; });
-      var X = function (v) { return l + (W - l - r) * Math.min(v, mx) / mx; }, Y = function (v) { return t + ph * (1 - clamp(v, 0, 1)); }, y0 = Y(0), s = '', bands = '', lines = '', say = [], P;
+      var l = 45, r = 10, t = 16, mn = ax.from, mx = ax.to, rug = marks.length ? 26 : 6, ph = sm ? 236 : 276, H = t + ph + rug + 52, names = '', no = [], C2 = curves.filter(function (c) { return c && (c.mid || []).length > 1; });
+      var X = function (v) { return l + (W - l - r) * (clamp(v, mn, mx) - mn) / (mx - mn); }, Y = function (v) { return t + ph * (1 - clamp(v, 0, 1)); }, y0 = Y(0), s = '', bands = '', lines = '', say = [], P;
       var pts = function (p) { return (p || []).filter(function (q) { return q && ok(q[0]) && ok(q[1]) && q[0] <= mx; }).map(function (q) { return [X(q[0]), Y(q[1])]; }); };
       var spots = function () { P = points.filter(function (p) { return p && ok(p.x) && ok(p.y); }).map(function (p) { return { x: X(p.x), y: Y(p.y), r: size(p.n), p: p }; }).sort(function (m, n) { return n.r - m.r; }); dodge(P); };
       spots();
@@ -322,15 +326,15 @@
         }
       }
       s += grid(l, X(mx), Y, [0, .25, .5, .75, 1], pct, no);
-      [0, 4, 8, 12, 16, 20].forEach(function (v) { s += T(X(v), y0 + rug + 18, v, { a: 'middle' }); }); wrap('Peak heat stress of the summer (°C-weeks)', Math.min(300, W - 8)).forEach(function (z, i) { var w = tw(z) / 2; s += T(clamp(X(mx / 2), w, W - w), y0 + rug + 40 + 16 * i, z, { a: 'middle' }); if (i) H += 16; });
+      ax.ticks.forEach(function (v) { s += T(X(v), y0 + rug + 18, v, { a: 'middle' }); }); wrap(ax.label, Math.min(300, W - 8)).forEach(function (z, i) { var w = tw(z) / 2; s += T(clamp(X((mn + mx) / 2), w, W - w), y0 + rug + 40 + 16 * i, z, { a: 'middle' }); if (i) H += 16; });
       C2.forEach(function (c) {
         var lo = pts(c.lo), hi = pts(c.hi), col = COL[c.arm]; if (lo.length > 1 && hi.length > 1) bands += '<path d="M' + smooth(lo) + 'L' + smooth(hi.reverse()) + 'Z" fill="' + col + '" fill-opacity=".15"/>'; lines += '<path d="M' + smooth(pts(c.mid)) + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
-        var half = null; c.mid.forEach(function (q, i, z) { if (i && half === null && z[i - 1][1] < .5 && q[1] >= .5) half = z[i - 1][0] + (q[0] - z[i - 1][0]) * (.5 - z[i - 1][1]) / (q[1] - z[i - 1][1]); }); say.push((c.name ? cap(c.name) : 'Method ' + 'AB'[c.arm]) + ': ' + (half === null ? 'fewer than half killed at any heat shown' : 'half killed at about ' + r1(half) + ' °C-weeks')); });
+        var half = null; c.mid.forEach(function (q, i, z) { if (i && half === null && z[i - 1][1] < .5 && q[1] >= .5) half = z[i - 1][0] + (q[0] - z[i - 1][0]) * (.5 - z[i - 1][1]) / (q[1] - z[i - 1][1]); }); say.push((c.name ? cap(c.name) : 'Method ' + 'AB'[c.arm]) + ': ' + (half === null ? 'fewer than half killed at ' + ax.any : 'half killed at about ' + r1(half) + ' ' + ax.unit)); });
       /* the summers of the record, as ticks under the axis; those too close to pick apart share one tooltip */
       var ticks = '', R = marks.filter(function (m) { return m && ok(m[1]); }).sort(function (m, n) { return m[1] - n[1]; });
-      share(R.map(function (m) { return X(m[1]); })).forEach(function (g) { var m = R.slice(g[2], g[3] + 1); ticks += tip('<b>Snake Cayes</b>' + m.map(function (e) { return '<br>' + e[0] + ': ' + e[1] + ' °C-weeks'; }).join(''), box(g[0], y0 + 7, g[1] - g[0], 25, 'transparent') + m.map(function (e) { return L(X(e[1]), y0 + 14, X(e[1]), y0 + 26, heatColor(e[1]), 3.2, '', 'class="m" stroke-linecap="round"'); }).join('')); });
-      var dots = P.map(function (q) { var p = q.p; return tip(p.tip || '<b>' + pct(p.y) + ' killed</b><br>' + r1(p.x) + ' °C-weeks' + (p.n ? '<br>' + num(p.n) + ' counted' : ''), '<circle cx="' + r1(q.x) + '" cy="' + r1(q.y) + '" r="' + r1(Math.max(13, q.r + 3)) + '" fill="transparent"/>' + point(q.x, q.y, q.r, p.arm ? 1 : 0, !p.n, p.near) + (p.x > mx ? path([[q.x + q.r + 3, q.y - 4], [q.x + q.r + 7, q.y], [q.x + q.r + 3, q.y + 4]], COL[p.arm ? 1 : 0], 2) : '')); }).join('');
-      return [H, s + bands + lines + names + ticks + dots, 'Share killed in one summer against its peak heat stress, 0 to 22 °C-weeks. ' + say.join('. ') + (say.length ? '. ' : '') + P.length + ' measured counts' + (marks.length ? '. The last ' + marks.length + ' summers at the Snake Cayes ranged from ' + Math.min.apply(0, marks.map(function (m) { return m[1]; })) + ' to ' + Math.max.apply(0, marks.map(function (m) { return m[1]; })) + ' °C-weeks' : '') + '.'];
+      share(R.map(function (m) { return X(m[1]); })).forEach(function (g) { var m = R.slice(g[2], g[3] + 1); ticks += tip('<b>Snake Cayes</b>' + m.map(function (e) { return '<br>' + e[0] + ': ' + e[1] + ' ' + ax.unit; }).join(''), box(g[0], y0 + 7, g[1] - g[0], 25, 'transparent') + m.map(function (e) { return L(X(e[1]), y0 + 14, X(e[1]), y0 + 26, ax.col(e[1]), 3.2, '', 'class="m" stroke-linecap="round"'); }).join('')); });
+      var dots = P.map(function (q) { var p = q.p; return tip(p.tip || '<b>' + pct(p.y) + ' killed</b><br>' + r1(p.x) + ' ' + ax.unit + (p.n ? '<br>' + num(p.n) + ' counted' : ''), '<circle cx="' + r1(q.x) + '" cy="' + r1(q.y) + '" r="' + r1(Math.max(13, q.r + 3)) + '" fill="transparent"/>' + point(q.x, q.y, q.r, p.arm ? 1 : 0, !p.n, p.near) + (p.x > mx ? path([[q.x + q.r + 3, q.y - 4], [q.x + q.r + 7, q.y], [q.x + q.r + 3, q.y + 4]], COL[p.arm ? 1 : 0], 2) : '')); }).join('');
+      return [H, s + bands + lines + names + ticks + dots, ax.what + say.join('. ') + (say.length ? '. ' : '') + P.length + ' measured counts' + (marks.length ? '. ' + ax.last(marks.length) + ' ranged from ' + Math.min.apply(0, marks.map(function (m) { return m[1]; })) + ' to ' + Math.max.apply(0, marks.map(function (m) { return m[1]; })) + ' ' + ax.unit : '') + '.'];
     });
   }
 
@@ -572,6 +576,7 @@
     if (k === 'near') { w = 38; s = dot(9, 8, 5.4, 0, 'fill="' + COL[0] + '" stroke="' + INK + '" stroke-width="2.4"') + dot(28, 8, 5.4, 1, 'fill="' + COL[1] + '" stroke="' + INK + '" stroke-width="2.4"'); }
     if (k === 'size') { w = 59; h = 22; s = dot(5.6, 11, size(30), 0, 'fill="' + GREY + '"') + dot(23, 11, size(500), 0, 'fill="' + GREY + '"') + dot(46, 11, size(1e4), 0, 'fill="' + GREY + '"'); }
     if (k === 'solid') s = dot(9, 8, 6.2, 0, 'fill="' + INK + '"');
+    if (k === 'nino' || k === 'nino3') s = '<circle cx="9" cy="8" r="4" fill="' + (k === 'nino3' ? INK : '#fff') + '" stroke="' + INK + '" stroke-width="1.9"/>';
     if (k === 'ring') s = '<circle cx="9" cy="8" r="4.8" fill="#fff" stroke="' + INK + '" stroke-width="2"/>';
     if (k === 'near-a' || k === 'near-b') s = dot(9, 8, 5.4, k === 'near-b' ? 1 : 0, 'fill="' + COL[k === 'near-b' ? 1 : 0] + '" stroke="' + INK + '" stroke-width="2.4"');
     if (k === 'gone') s = dot(9, 8, 3, 0, 'fill="' + GONE + '"'); if (k === 'open') s = dot(9, 8, 5.4, 0, 'fill="#fff" stroke="' + GREY + '" stroke-width="2.4"'); if (k === 'pale') s = dot(9, 8, 6.2, 0, 'fill="' + tint(GREY, .45) + '"');
@@ -664,5 +669,5 @@
     });
   }
 
-  root.CHART = { survival: survival, waffle: waffle, timeline: timeline, storms: storms, heat: heat, toll: toll, dose: dose, plan: plan, thumb: thumb, fan: fan, whole: whole, grown: grown, two: two, month: month, strip: strip, repro: repro, cycle: cycle, life: life, tornado: tornado, kin: kin, letter: letter, ask: ask, reefs: reefs, copies: copies, kinds: kinds, byparent: byparent, plotsBy: plotsBy, perParent: perParent, trust: trust, key: key, glyph: glyph, dot: dot, COL: COL, esc: esc, pct: pct };
+  root.CHART = { survival: survival, waffle: waffle, timeline: timeline, storms: storms, heat: heat, toll: toll, dose: dose, WINDAX: WINDAX, plan: plan, thumb: thumb, fan: fan, whole: whole, grown: grown, two: two, month: month, strip: strip, repro: repro, cycle: cycle, life: life, tornado: tornado, kin: kin, letter: letter, ask: ask, reefs: reefs, copies: copies, kinds: kinds, byparent: byparent, plotsBy: plotsBy, perParent: perParent, trust: trust, key: key, glyph: glyph, dot: dot, COL: COL, esc: esc, pct: pct };
 })();
