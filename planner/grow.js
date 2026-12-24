@@ -51,7 +51,7 @@
      A stand planted in 2016 is shown spawning from 2020 on (Muller et al. 2026), which fits. Large fragments not before 3.4 years, when they reach the 50 cm at which
      broken pieces in Florida held eggs 21 months after a storm (Lirman 2000).
      Staghorn: none at 26 cm across, reached a year after planting, and all at 41 cm. A nursery colony gets halfway in two years (Schopmeyer et al. 2017, as cited).
-     Red mangrove: from three years of age, half at four and all at six (Farnsworth et al. 1996), if tall enough: none at 0.7 m, all at 1.3 m (Gill and Tomlinson 1969 give about 1 m). */
+     Red mangrove: from three years of age, half at four and all at six (not before three years of age in Belize, Farnsworth et al. 1996), if tall enough: none at 0.7 m, all at 1.3 m (Gill and Tomlinson 1969 give about 1 m, Farnsworth et al. usually over 1.5 m, which this curve reaches after 3.5 years). */
   function fertile(k, t, g) {
     if (!SIZE[k]) return 0; var d = SIZE[k].d(t, g === undefined ? 1 : g), sp = SM.MAT[k].sp, lim = function (v) { return Math.max(0, Math.min(1, v)); };
     if (sp === 'elk') return t >= { elkFrag: 4.3, elkLarge: 3.4, elkBred: 3, elkSettle: 4 }[k] ? lim((d - 16) / 21 * .53) : 0;
@@ -90,7 +90,7 @@
      Everything is per 100 planted. */
   var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' }, PEAK = C.peakDay / 365;
   /* New corals from spawning are counted from their first birthday on. From then on they lose far less than settlers in their first year: of those alive at 11 to 12 months 27% and 92% lived on to 28 to 31 months in Curacao
-     (Chamberland et al. 2015, Latijnhouwers et al. 2024). The curve fitted to all seven plantings of settlers lies between the two. */
+     (Chamberland et al. 2015, Latijnhouwers et al. 2024). The curve fitted to the plantings of settlers in Curacao, Florida and Belize lies between the two. The latest of these plantings, in Belize, had nobody left after a year and says nothing about older corals. */
   var LATER = { elk: { a: 1.39, k: .21 }, stag: { a: 1.39, k: .21 } };
   function lives(t0, t1, a, kk) { return SM.alive(a, kk, t1) / SM.alive(a, kk, t0); }
   /* Red mangrove from the fifth year on. The plantings behind its curve were followed for 4.6 years at most, and the curve levels off at under 1% a year. From then on, and for new seedlings,
