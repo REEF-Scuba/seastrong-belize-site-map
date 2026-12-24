@@ -33,7 +33,7 @@ Plain HTML, CSS and JavaScript. No build step, no outside requests, no tracking.
 
 Run `i` always meets the same weather and chance, whatever the design, so designs can be compared fairly.
 
-Survival, the tests and the bands of survival use 4,000 runs. Living area at the surveys, the share able to breed, the whole picture and each design change use 1,500, each assumption 800.
+Survival, the tests and the bands of survival use 4,000 runs. Living area at the surveys, the share able to breed, the whole picture and each design change use 1,500, each assumption 800. These are the first of the 4,000 runs. The present design is known for all 4,000, so the luck of the first ones is known too. It is taken off as far as the changed design shares it (a control variate), which leaves a typical error of about one percentage point.
 
 The 5% level holds for the Cayes planted. A statement about Cayes in general would take each Caye as one replicate, and more Cayes.
 
