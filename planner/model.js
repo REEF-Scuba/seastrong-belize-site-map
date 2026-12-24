@@ -17,35 +17,35 @@
   /* ---------- methods ----------
      Survival without extreme weather: S(t) = exp(-exp(a) * t^k), t in years after planting.
      sd: how much plantings of the same kind differ. se: how uncertain the typical planting is. Both act on a.
-     storm: share lost when a hurricane passes within 100 km, lowest and highest. young: years old when planted (bred corals).
+     storm: share lost at a wind of 75 knots at the place, the middle 80% of what was found, and gust: how much the log odds of loss rise with every 10 knots, .7 where it is not given (see GUST). young: years old when planted (bred corals).
      Each published planting counts once. Red mangrove: the later losses of Lewis et al. 2025 hold a weak hurricane, so half of them (on the log scale) are left out of the curve.
      Elkhorn fragments of 10 cm, of 30 cm and bred corals share one fit (refit/calm/calm3.py): 21 groups on ten reefs, with a spread between reefs, one between plantings, an effect of size and one of being bred. It counts part of the good record of the bred corals as that of their reefs, because no reef is known that held both.
      Elkhorn settlers: eight plantings fitted together (none of 276 lived a year in Belize), counts at half weight because settlers of a tile share its fate. Counts before six months are left out: 18% were alive after six weeks in Belize, 8% by the curve. In Curacao about a quarter of the yearlings of one planting were alive after 2.6 years and 24 of 26 of two others after 2.3 years, so k is 0.21 (80% range 0.16 to 0.28).
      The shape k is 0.2 for all mangroves. It gives losses of about 6% a year between the first and the third year, as counted in Belize and on Grand Bahama (7% a year each, McKee 1995, Lewis et al. 2025). */
   var MAT = {
-    redProp: { sp: 'red', kind: 'seed', a: -.55, k: .2, sd: 1.5, se: .27, storm: [0, .7] },
-    redNurs: { sp: 'red', kind: 'seed', a: -1.37, k: .2, sd: 1.1, se: .49, storm: [.05, .5] },
-    redRoot: { sp: 'red', kind: 'clone', a: .7, k: .2, sd: 1.2, se: 1.2, storm: [.05, .5] },
-    blackProp: { sp: 'black', kind: 'seed', a: 1.32, k: .2, sd: .8, se: .5, storm: [.1, .7] },
-    blackNurs: { sp: 'black', kind: 'seed', a: -.3, k: .2, sd: 1.1, se: .45, storm: [.03, .5] },
-    whiteProp: { sp: 'white', kind: 'seed', a: 1.47, k: .2, sd: 1.1, se: .65, storm: [.1, .7] },
-    whiteNurs: { sp: 'white', kind: 'seed', a: -.55, k: .2, sd: 1.54, se: .75, storm: [.05, .85] },
-    whiteRoot: { sp: 'white', kind: 'clone', a: -.85, k: .2, sd: 1.6, se: 1, storm: [.05, .85] },
-    turtSeed: { sp: 'turtle', kind: 'seed', a: .32, k: .9, sd: 1.2, se: .6, storm: [.1, .6] },
-    turtShoot2: { sp: 'turtle', kind: 'clone', a: -.5, k: .4, sd: 1, se: .3, storm: [.1, .9] },
-    turtShoot4: { sp: 'turtle', kind: 'clone', a: -1.5, k: .4, sd: 1, se: .4, storm: [.1, .9] },
-    turtSod: { sp: 'turtle', kind: 'clone', a: -2.88, k: .5, sd: 1, se: .5, storm: [.01, .3] },
-    manShoot: { sp: 'manatee', kind: 'clone', a: 0, k: .4, sd: 2.6, se: .8, storm: [.1, .9] },
-    shoalShoot: { sp: 'shoal', kind: 'clone', a: -.5, k: .4, sd: 1.9, se: .45, storm: [.1, .9] },
-    elkFrag: { sp: 'elk', kind: 'clone', a: -1.13, k: .7, sd: .95, se: .38, storm: [.05, .75] },
-    elkLarge: { sp: 'elk', kind: 'clone', a: -2.75, k: .7, sd: .95, se: .5, storm: [.05, .65] },
-    elkBred: { sp: 'elk', kind: 'seed', a: -3.63, k: .7, sd: .95, se: .75, storm: [0, .7], young: 3 },
-    elkSettle: { sp: 'elk', kind: 'seed', a: 1.48, k: .21, sd: .5, se: .24, storm: [.3, .8], young: 0 },
-    stagFrag: { sp: 'stag', kind: 'clone', a: -1.65, k: 1, sd: .95, se: .2, storm: [.1, .7] },
-    stagBred: { sp: 'stag', kind: 'seed', a: -1.8, k: 1, sd: 1.2, se: .8, storm: [.1, .7], young: 1.2 },
-    starMicro: { sp: 'star', kind: 'clone', a: -2.1, k: 1, sd: 1.3, se: .6, storm: [.05, .4] },
-    starSettle: { sp: 'star', kind: 'seed', a: 1.53, k: .3, sd: .6, se: .4, storm: [.2, .7], young: 0 },
-    broodLarv: { sp: 'brood', kind: 'seed', a: .13, k: .3, sd: .8, se: .5, storm: [.2, .7], young: 0 }
+    redProp: { sp: 'red', kind: 'seed', a: -.55, k: .2, sd: 1.5, se: .27, storm: [.02, .65] },
+    redNurs: { sp: 'red', kind: 'seed', a: -1.37, k: .2, sd: 1.1, se: .49, storm: [.02, .65] },
+    redRoot: { sp: 'red', kind: 'clone', a: .7, k: .2, sd: 1.2, se: 1.2, storm: [.02, .65] },
+    blackProp: { sp: 'black', kind: 'seed', a: 1.32, k: .2, sd: .8, se: .5, storm: [.02, .65] },
+    blackNurs: { sp: 'black', kind: 'seed', a: -.3, k: .2, sd: 1.1, se: .45, storm: [.02, .65] },
+    whiteProp: { sp: 'white', kind: 'seed', a: 1.47, k: .2, sd: 1.1, se: .65, storm: [.02, .65] },
+    whiteNurs: { sp: 'white', kind: 'seed', a: -.55, k: .2, sd: 1.54, se: .75, storm: [.02, .65] },
+    whiteRoot: { sp: 'white', kind: 'clone', a: -.85, k: .2, sd: 1.6, se: 1, storm: [.02, .65] },
+    turtSeed: { sp: 'turtle', kind: 'seed', a: .32, k: .9, sd: 1.2, se: .6, storm: [.05, .8], gust: .6 },
+    turtShoot2: { sp: 'turtle', kind: 'clone', a: -.5, k: .4, sd: 1, se: .3, storm: [.1, .9], gust: .6 },
+    turtShoot4: { sp: 'turtle', kind: 'clone', a: -1.5, k: .4, sd: 1, se: .4, storm: [.1, .9], gust: .6 },
+    turtSod: { sp: 'turtle', kind: 'clone', a: -2.88, k: .5, sd: 1, se: .5, storm: [.01, .4], gust: .15 },
+    manShoot: { sp: 'manatee', kind: 'clone', a: 0, k: .4, sd: 2.6, se: .8, storm: [.1, .9], gust: .6 },
+    shoalShoot: { sp: 'shoal', kind: 'clone', a: -.5, k: .4, sd: 1.9, se: .45, storm: [.1, .9], gust: .6 },
+    elkFrag: { sp: 'elk', kind: 'clone', a: -1.13, k: .7, sd: .95, se: .38, storm: [.01, .65] },
+    elkLarge: { sp: 'elk', kind: 'clone', a: -2.75, k: .7, sd: .95, se: .5, storm: [.01, .5] },
+    elkBred: { sp: 'elk', kind: 'seed', a: -3.63, k: .7, sd: .95, se: .75, storm: [.01, .65], young: 3 },
+    elkSettle: { sp: 'elk', kind: 'seed', a: 1.48, k: .21, sd: .5, se: .24, storm: [.05, .85], young: 0 },
+    stagFrag: { sp: 'stag', kind: 'clone', a: -1.65, k: 1, sd: .95, se: .2, storm: [.03, .8], gust: .95 },
+    stagBred: { sp: 'stag', kind: 'seed', a: -1.8, k: 1, sd: 1.2, se: .8, storm: [.03, .8], gust: .95, young: 1.2 },
+    starMicro: { sp: 'star', kind: 'clone', a: -2.1, k: 1, sd: 1.3, se: .6, storm: [.01, .65], gust: .6 },
+    starSettle: { sp: 'star', kind: 'seed', a: 1.53, k: .3, sd: .6, se: .4, storm: [.05, .85], young: 0 },
+    broodLarv: { sp: 'brood', kind: 'seed', a: .13, k: .3, sd: .8, se: .5, storm: [.05, .85], young: 0 }
   };
   /* Heat. heat50: °C-weeks at which half the cloned corals of a middle reef in southern Belize die in a middle summer. slope: how fast deaths climb around that point.
      lt: doubt about heat50 (natural log), middle and spread. reef: how much single Cayes differ (log). year: how much summers of the same satellite heat differ in what they kill (log), the same for all Cayes and methods.
@@ -66,16 +66,23 @@
   var Q = [-.6745, 0, .6745]; /* the poorer, middle and better quarter marks of published sites */
   var PATCH = [0, .5, 1], TAU = .6;
   var SHARED = .7, SITE = .5, TOUGH = .5; /* share of planting-to-planting spread common to both methods; share that is between Cayes rather than between runs; how far the survivors of a hot summer are the tougher ones */
-  var TROPICAL = .3; /* what a tropical storm takes, as a share of what a hurricane takes */
+  /* Losses in a storm depend on the strongest sustained wind at the place. The ranges of MAT come from one fit (review/storms/fit71.py) to 44 counts and descriptions between 1961 and 2022,
+     each set against the wind at its own reef or shore, which was worked out from the track and the size of the storm: a logistic curve for each kind of organism, slopes drawn together, and a spread between places
+     of 1.8 on the log odds (80% range 1.5 to 2.1). Slopes: elkhorn .70, staghorn .96, star corals .55, young mangroves .73, grown mangroves .63, turtle grass beds .13. Young and grown mangroves did not differ clearly, so they share one range.
+     Under 34 knots nothing is lost beyond the usual. Counts from reefs hit by the swell of a hurricane far away are not used, because the barrier reef lies between the Snake Cayes and the open sea.
+     Settlers, seagrass seedlings and loose shoots: no count was found, so their ranges are assumptions. */
+  var GUST = 75, FRESH = 34;
 
   /* ---------- one parent or many ----------
      Fragments only. Arm 0: plots that mix fragments of all parents. Arm 1: plots cut from one parent. Both kinds draw on the same parents, so their average survival is the same unless mixing itself changes it (FX, log odds of living).
      base: how much parents differ in calm years (standard deviation, log odds of living). heat: how much they differ in living through a summer that kills half. reef: how much one parent does better at one Caye than at another.
-     Own estimates: 0.8 in one calm year in Florida (10 parents on 9 reefs, open data of Million et al. 2022), no clear difference in two other calm trials (Drury et al. 2017, Goergen and Gilliam 2018), 1.5 after a severe summer (4 parents on 6 reefs, Pausch et al. 2018). 0.5 and 1.6 together give about 1.3 after such a summer.
+     Own estimates for calm years, from the open data of van Woesik et al. 2021 (21,822 staghorn of 262 parents in 158 plantings, Florida 2012 to 2017): parents differ by .33 on the log hazard, .14 to .52 in single programs, and by another .55 from one planting to the next.
+     The fit was tested on made-up data and found the values that were put in. Ten parents on nine reefs in one calm year give 0.8 (open data of Million et al. 2022). Two smaller trials found no clear difference (Drury et al. 2017, Goergen and Gilliam 2018).
+     After a severe summer: 1.5 (4 parents on 6 reefs, Pausch et al. 2018). .3, .5 and 1.6 together give about 1.3 after such a summer.
      same: chance that a chosen parent is a copy of another one, by the distance between them: close neighbors, the same reef, separate reefs (Irwin et al. 2017, Porto-Hannes et al. 2015, Canty et al. 2021, Drury et al. 2019).
      FX: none, as in both field experiments with corals (Ladd et al. 2017, Clements et al. 2026), or as strong as the fall in disease in one nursery, from 43% to 26% (Brown et al. 2022).
      The benefit needs variety. It grows with the chance that two corals of a mixed plot are different individuals, and has its full size with eight different parents (VAR8). */
-  var PAR = { elk: { base: .5, heat: 1.6, reef: .3, same: [.7, .1, 0] }, stag: { base: .5, heat: 1.6, reef: .3, same: [.9, .4, 0] } }, FX = [0, .75];
+  var PAR = { elk: { base: .3, heat: 1.6, reef: .5, same: [.7, .1, 0] }, stag: { base: .3, heat: 1.6, reef: .5, same: [.9, .4, 0] } }, FX = [0, .75];
   var VAR8 = 1 - 1 / 8;
   /* the chance that two corals of the mix are different individuals, compared with eight different parents. o: the individual behind each parent */
   function variety(o) { var s = 0; o.forEach(function (e, i) { if (o.indexOf(e) !== i) return; var k = o.filter(function (v) { return v === e; }).length / o.length; s += k * k; }); return (1 - s) / VAR8; }
@@ -148,9 +155,9 @@
   function genets(rng, c) { return c.m.map(function (m) { if (!c.gsd) return [0]; if (m && m.kind === 'seed') return null; var o = [], i; for (i = 0; i < c.parents; i++) o.push(c.gsd * rng.n()); return o; }); }
 
   /* ---------- a design, ready to run ---------- */
-  function method(d, key) { if (/(Many|One)$/.test(key)) return MAT[key.replace(/(Many|One)$/, 'Frag')]; if (key.slice(0, 4) !== 'own-') return MAT[key]; var kind = key.slice(4), sp = d.sp, p = Math.min(.97, Math.max(.03, (d.own && d.own[kind] || 50) / 100)); return { sp: sp, kind: kind, a: Math.log(-Math.log(p)), k: .4, sd: 1.2, se: .7, storm: [.1, .6], own: true, young: 0 }; }
+  function method(d, key) { if (/(Many|One)$/.test(key)) return MAT[key.replace(/(Many|One)$/, 'Frag')]; if (key.slice(0, 4) !== 'own-') return MAT[key]; var kind = key.slice(4), sp = d.sp, p = Math.min(.97, Math.max(.03, (d.own && d.own[kind] || 50) / 100)); return { sp: sp, kind: kind, a: Math.log(-Math.log(p)), k: .4, sd: 1.2, se: .7, storm: [.05, .8], own: true, young: 0 }; }
   function prep(d) {
-    var tw = d.tw || {}, ms = d.arms.map(function (k, i) { var m = method(d, k), o = Object.assign({}, m); if (tw.a && tw.a[i] !== undefined) { o.a = m.a - tw.a[i] * m.se; o.se = 0; } if (tw.storm !== undefined) o.storm = [m.storm[0] + tw.storm * (m.storm[1] - m.storm[0]), m.storm[0] + tw.storm * (m.storm[1] - m.storm[0])]; if (tw.k !== undefined) o.k = m.k * tw.k; return o; });
+    var tw = d.tw || {}, ms = d.arms.map(function (k, i) { var m = method(d, k), o = Object.assign({}, m); if (tw.a && tw.a[i] !== undefined) { o.a = m.a - tw.a[i] * m.se; o.se = 0; } if (tw.storm !== undefined) { var hit = expit(logit(m.storm[0]) + tw.storm * (logit(m.storm[1]) - logit(m.storm[0]))); o.storm = [hit, hit]; } if (tw.k !== undefined) o.k = m.k * tw.k; return o; });
     var par = isPar(d) ? PAR[d.sp] : null, mul = tw.par === undefined ? 1 : tw.par, gsd = par ? Math.sqrt(par.base * par.base + par.reef * par.reef) * mul : d.gsd === undefined ? .5 : d.gsd;
     if (par) par = { n: Math.max(2, d.parents), one: !!d.one, same: d.chk ? 0 : par.same[d.gap === undefined ? 2 : d.gap], fx: tw.fx !== undefined ? tw.fx : FX[d.fx || 0], b: par.base * mul, h: par.heat * mul, x: par.reef * mul, f: Math.sqrt(1 + .346 * par.heat * par.heat * mul * mul) };
     if (par) { par.mean = (1 - 1 / par.n) / VAR8; if (par.same) { var pg = { par: par, sp: SP[d.sp] }, sum = 0; for (var pi = 0; pi < 400; pi++) sum += parentsOf(pg, pi).mix; par.mean = sum / 400; } }
@@ -177,9 +184,15 @@
   function tolerance(c, w, s, year) { var sp = c.sp, t = c.tw; if (!sp.heat50) return 0; return sp.lt[0] + (t.lt !== undefined ? t.lt : w.tol) * sp.lt[1] + (s === undefined ? 0 : (t.reef !== undefined ? t.reef : sp.reef) * w.site[s % 6][3]) + (year || 0); }
   /* how much milder (+) or harsher (-) summer j of this run is than its satellite heat suggests */
   function summerEffect(c, w, j) { return (c.sp.year || 0) * (c.tw.year !== undefined ? c.tw.year : w.year[j]); }
-  /* Share that a storm takes, t years after planting. u places it between the lowest and the highest value of the method. Mangroves move from there to the losses of grown trees,
-     4% to 28%, late deaths included (three forests after Hurricane Wilma, Rivera-Monroy et al. 2019), between their second and sixth year. */
-  function stormLoss(m, u, kt, t) { var take = m.storm[0] + u * (m.storm[1] - m.storm[0]); if (SP[m.sp].eco === 'mangrove') take += Math.max(0, Math.min(1, (t - 2) / 4)) * (.04 + .24 * u - take); return take * (kt >= 64 ? 1 : TROPICAL); }
+  /* the normal deviate that belongs to a share u (Acklam 2003, good to nine digits) */
+  function deviate(u) {
+    u = Math.min(1 - 1e-9, Math.max(1e-9, u)); var q, r;
+    if (u < .02425 || u > .97575) { q = Math.sqrt(-2 * Math.log(u < .5 ? u : 1 - u)); r = (((((-7.784894002430293e-3 * q - .3223964580411365) * q - 2.400758277161838) * q - 2.549732539343734) * q + 4.374664141464968) * q + 2.938163982698783) / ((((7.784695709041462e-3 * q + .3224671290700398) * q + 2.445134137142996) * q + 3.754408661907416) * q + 1); return u < .5 ? r : -r; }
+    q = u - .5; r = q * q;
+    return (((((-39.69683028665376 * r + 220.9460984245205) * r - 275.9285104469687) * r + 138.357751867269) * r - 30.66479806614716) * r + 2.506628277459239) * q / (((((-54.47609879822406 * r + 161.5858368580409) * r - 155.6989798598866) * r + 66.80131188771972) * r - 13.28068155288572) * r + 1);
+  }
+  /* Share that a storm takes at a wind of kt knots at the place. u: how hard it hits for that wind, from 0 to 1. At .1 and .9 and 75 knots it takes the two values of the method. */
+  function stormLoss(m, u, kt) { if (!(kt >= FRESH)) return 0; var lo = logit(m.storm[0]), hi = logit(m.storm[1]); return expit((lo + hi) / 2 + (hi - lo) / 2.5631 * deviate(u) + (m.gust || .7) * (kt - GUST) / 10); }
   /* share left after the heat and storms that come before time T (years after planting). passed: the largest share a summer has taken so far; the survivors have stood that much */
   function weather(c, m, w, T, s, dt, f) { /* dt, f: heat tolerance of one parent and the steeper curve of single corals */
     var S = 1, passed = 0, j, sp = c.sp, tough = c.tw.tough === undefined ? TOUGH : c.tw.tough;
@@ -189,7 +202,7 @@
         var adv = m.kind === 'seed' ? advantage(sp, w.adv, c.tw) * fading((m.young || 0) + te) : 0, M = heatLoss(sp, dhw, tolerance(c, w, s, summerEffect(c, w, j)) + (dt || 0), adv, f);
         S *= 1 - ((1 - tough) * M + tough * (M > passed ? (M - passed) / (1 - passed) : 0)); passed = Math.max(passed, M);
       }
-      var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) S *= 1 - stormLoss(m, w.sv[j], st[2], te); }
+      var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) S *= 1 - stormLoss(m, w.sv[j], st[2]); }
     }
     return S;
   }
@@ -294,5 +307,5 @@
   function smallestBenefit(d, n, q) { if (d.arr === 'pair' && d.sites < 2) return null; var f = function (v) { return quick(Object.assign({}, d, { fx: 1, tw: Object.assign({}, d.tw, { fx: v }) }), n, q); }, lo = 0, hi = 4, r = f(hi); if (r.right < .8) return null; for (var i = 0; i < 7; i++) { var m = (lo + hi) / 2, z = f(m); if (z.right >= .8) { hi = m; r = z; } else lo = m; } return { from: r.b, to: r.a }; }
   function plots(d) { return d.sites * (d.arr === 'pair' ? 2 : d.arr === 'areas' ? 2 * reps(d) : reps(d) * blockSize(d)); }
 
-  root.SM = { PAR: PAR, FX: FX, isPar: isPar, fcrit: fcrit, parentsOf: parentsOf, variety: variety, MAT: MAT, SP: SP, T0: T0, CHECKS: CHECKS, Q: Q, PATCH: PATCH, NC: NC, NR: NR, checks: checks, curve: curve, heatLoss: heatLoss, fading: fading, advantage: advantage, tolerance: tolerance, summerEffect: summerEffect, stormLoss: stormLoss, method: method, prep: prep, season: season, events: events, luck: luck, fan: fan, calm: calm, survivalAt: survivalAt, truth: truth, quick: quick, summary: summary, weather: weather, alive: alive, siteA: siteA, TROPICAL: TROPICAL, power: power, naive: naive, smallestGap: smallestGap, smallestBenefit: smallestBenefit, siteP: siteP, reps: reps, maxReps: maxReps, blockSize: blockSize, plots: plots, Rng: Rng, mix: mix, tcrit: tcrit, draw: draw, stormOf: stormOf, site: site, genets: genets };
+  root.SM = { PAR: PAR, FX: FX, isPar: isPar, fcrit: fcrit, parentsOf: parentsOf, variety: variety, MAT: MAT, SP: SP, T0: T0, CHECKS: CHECKS, Q: Q, PATCH: PATCH, NC: NC, NR: NR, checks: checks, curve: curve, heatLoss: heatLoss, fading: fading, advantage: advantage, tolerance: tolerance, summerEffect: summerEffect, stormLoss: stormLoss, GUST: GUST, deviate: deviate, method: method, prep: prep, season: season, events: events, luck: luck, fan: fan, calm: calm, survivalAt: survivalAt, truth: truth, quick: quick, summary: summary, weather: weather, alive: alive, siteA: siteA, power: power, naive: naive, smallestGap: smallestGap, smallestBenefit: smallestBenefit, siteP: siteP, reps: reps, maxReps: maxReps, blockSize: blockSize, plots: plots, Rng: Rng, mix: mix, tcrit: tcrit, draw: draw, stormOf: stormOf, site: site, genets: genets };
 })(typeof self !== 'undefined' ? self : globalThis);

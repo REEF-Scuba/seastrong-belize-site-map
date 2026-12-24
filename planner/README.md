@@ -18,7 +18,7 @@ Plain HTML, CSS and JavaScript. No build step, no outside requests, no tracking.
 | `evidence.js` | Every study, species and method, the points drawn on the graphs, and how far each value can be trusted |
 | `rates.csv`, `rates.js` | The shared table of rates, as a file to download and as the page shows it |
 | `story.js` | The text for ecosystems, species and layouts |
-| `climate.js` | Yearly heat at the Snake Cayes (1985 to 2026) and storms within 100 km (1951 to 2026) |
+| `climate.js` | Yearly heat at the Snake Cayes (1985 to 2026) and the strongest storm wind there in each year with 34 knots or more (1951 to 2026) |
 | `portmap.js` | Habitat maps for step 1. The outline of the land is approximate: it marks where Sentinel-2 images never show open water, in cells of 120 m, smoothed |
 | `art.js`, `charts.js`, `trail.js`, `run.js` | Drawings, graphs, the line between decisions, the 4,000 lights |
 | `test.js`, `test-reference.json` | `node test.js` checks the model |
@@ -27,7 +27,9 @@ Plain HTML, CSS and JavaScript. No build step, no outside requests, no tracking.
 
 1. Draw how well each method does. Survival without extreme heat or storms is `S(t) = exp(-exp(a) * t^k)`, with `t` in years. At `k = 1` the yearly risk stays the same. Under 1 it falls with time, above 1 it rises. `se` is the uncertainty of the median planting and `sd` is how much plantings differ. Both act on `a`.
 2. Draw four summers in sequence from the heat record, how hard each of them hits for its satellite heat, and four storm seasons from the storm record. The summer of 2027 comes from 2016, 2019 and 2024, the three of the last 12 that followed an El Niño winter (Oceanic Niño Index of 0.9 °C or more from January to March), because a very strong El Niño is under way in December 2026. The summers after it come in sequence from the last 12, which form a ring, with 2015 after 2026, so that each is used equally often. Two other settings leave El Niño out: four summers in sequence from the last 12, or from all 42 years. The link was tested on the record of the Snake Cayes: 1.72 °C-weeks more (standard error 0.56) for each degree of the index, next to a linear trend. In forecasts of each year from 2000 on, made from the years before it alone, the index lowers the mean error from 3.3 to 2.9 °C-weeks, and after El Niño winters from 4.6 to 3.4. A planting meets one or two of them before the surveys, and the rest only in the projections.
-3. Draw the Cayes. Half of the spread between plantings lies between Cayes and half between runs. The two methods share 70% of it at a Caye, as they did in Lewis et al. 2025. For corals each Caye also draws how much heat its corals bear at the same satellite reading. For mangroves the loss in a storm moves from that of a new planting to that of grown trees, 4% to 28%, between the second and the sixth year (Rivera-Monroy et al. 2019).
+3. Draw the Cayes. Half of the spread between plantings lies between Cayes and half between runs. The two methods share 70% of it at a Caye, as they did in Lewis et al. 2025. For corals each Caye also draws how much heat its corals bear at the same satellite reading.
+
+   Storms: the loss depends on the strongest sustained wind at the Cayes. `logit(loss) = middle + spread * z + gust * (wind - 75) / 10`, where `z` is drawn once for each storm and shared by both methods. `storm` holds the middle 80% of places at 75 knots, and `gust` how fast the log odds rise with the wind. Both come from one fit to 44 counts and descriptions from 1961 to 2022, each set against the wind at its own place. Losses are those beyond the usual deaths of the same time. Under 34 knots a storm takes nothing. The winds were worked out from the tracks of IBTrACS v04r01: from 2001 on with the measured extent of the winds in each quarter of the storm, before that with a usual profile, which was off by about a fifth in either direction in 344 later cases. The count for staghorn in Florida uses the open data of van Woesik et al. 2021 (2,373 planted corals during Hurricanes Isaac and Irma).
 4. Plant every piece in a patchy 25 by 20 m site and count the survivors in August 2028 and in March 2029. August 2028 is the follow-up survey at the end of the second field season. March 2029 is an option that is not planned, and about the latest date that leaves time for analysis and publication before the project ends in February 2031. Each survey is tested on its own.
 5. Run the test that fits the layout, two-sided, at the 5% level. It detects the better method when it names the one that would have more survivors at an average Caye in that run, with the method's luck in that run included.
 
@@ -41,7 +43,7 @@ The 5% level holds for the Cayes planted. A statement about Cayes in general wou
 
 For elkhorn and staghorn the model can also compare two ways of planting fragments. Mixed plots hold fragments of all parent colonies, one-parent plots those of a single colony. Both kinds draw on the same parents, so on average they survive equally well unless mixing itself changes survival.
 
-Every run draws the parents. They differ in calm years (standard deviation of 0.5 in the log odds of living), in heat (1.6 in a summer that kills half) and a little from Caye to Caye (0.3, an assumption). The first two are own estimates from Pausch et al. 2018, Million et al. 2022, Drury et al. 2017 and Goergen and Gilliam 2018. Together they give about 1.3 after a severe summer, against 1.5 in the planting of Pausch et al. In the comparison of bred and cloned corals the parents of the fragments differ in calm years only.
+Every run draws the parents. They differ in calm years (standard deviation of 0.3 in the log odds of living), from Caye to Caye (0.5) and in heat (1.6 in a summer that kills half). The first two come from an own analysis of the open data of van Woesik et al. 2021: 21,822 staghorn corals of 262 parents in 158 plantings in Florida, where parents differed by 0.33 in general and by another 0.55 from one planting to the next. The third is an own estimate from Pausch et al. 2018. Together they give about 1.3 after a severe summer, against 1.5 in the planting of Pausch et al. In the comparison of bred and cloned corals the parents of the fragments differ in calm years only.
 
 Parents that stand close together may be copies of one individual. The chance is set to 0.7 for elkhorn and 0.9 for staghorn among close neighbors, 0.1 and 0.4 on the same reef, and none on separate reefs (Irwin et al. 2017, Porto-Hannes et al. 2015, Canty et al. 2021, Drury et al. 2019). Copies share all their traits.
 
@@ -88,8 +90,8 @@ The projection to 2047 carries the survival curves on. For red mangrove the plan
 
 ## Assumptions
 
-- storm losses, except of elkhorn fragments (Forrester et al. 2014, Vardi et al. 2012, Vallès et al. 2026, Garrison and Ward 2008), bred elkhorn (Mendoza Quiroz et al. 2023), staghorn fragments (Calle-Triviño et al. 2020, borrowed for bred staghorn), nursery-grown red mangrove (Lewis et al. 2025, in part), red mangrove propagules (McKee et al. 2007, Cahoon et al. 2003, in part), seagrass shoots (one winter storm, Fonseca et al. 1987) and turtle grass sods (Ruiz-Diaz et al. 2024)
-- that a tropical storm takes three tenths of what a hurricane takes
+- the storm losses of coral settlers, turtle grass seedlings and loose seagrass shoots, for which no count was found. Bred staghorn and star coral borrow from fragments and wild colonies, and all mangroves share one curve
+- that swell from hurricanes far away does not reach the Snake Cayes, because the barrier reef lies between them and the open sea. On open reefs in Barbados, the Dominican Republic and Glover's Atoll it did great damage
 - the heat curves of mountainous star coral and the brooding corals
 - the patchiness of the ground
 - how much tougher the survivors of a hot summer are: halfway between no effect and full selection

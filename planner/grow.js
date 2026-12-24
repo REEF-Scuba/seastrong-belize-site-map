@@ -118,7 +118,7 @@
         if (Math.abs(g[k - 1] - Math.round(g[k - 1])) < 1e-9) { born = bits = 0; for (j = 0; j < co.length; j++) { q = co[j]; bits += q.n * (fm ? sheds(spk, SIZE[q.k].d(q.t, q.g)) : 0); born += q.n * fertile(q.k, q.t + .4, q.g); } }
         for (j = 0; j < co.length; j++) {
           q = co[j]; var base = lives(q.t, q.t + dt, q.a, q.x); if (spk === 'red' && (!q.first || g[k - 1] >= 4)) base = later(base, fertile(q.k, q.t + dt / 2, q.g), dt); q.n *= base;
-          for (z = 0; z < hit[k].length; z++) { var e = hit[k][z], age = q.t + e.t - g[k - 1]; if (e.kt) q.n *= 1 - SM.stormLoss(q.m, e.u, e.kt, age) * firm(spk, SIZE[q.k].d(age, q.g)) / firm(spk, SIZE[q.k].at0 || 19); else { var M = SM.heatLoss(sp, e.heat, lt + e.ev, q.old < 0 ? 0 : adv * SM.fading(q.old + age)); q.n *= 1 - (.5 * M + .5 * (M > q.passed ? (M - q.passed) / (1 - q.passed) : 0)); q.passed = Math.max(q.passed, M); } }
+          for (z = 0; z < hit[k].length; z++) { var e = hit[k][z], age = q.t + e.t - g[k - 1]; if (e.kt) q.n *= 1 - SM.stormLoss(q.m, e.u, e.kt) * firm(spk, SIZE[q.k].d(age, q.g)) / firm(spk, SIZE[q.k].at0 || 19); else { var M = SM.heatLoss(sp, e.heat, lt + e.ev, q.old < 0 ? 0 : adv * SM.fading(q.old + age)); q.n *= 1 - (.5 * M + .5 * (M > q.passed ? (M - q.passed) / (1 - q.passed) : 0)); q.passed = Math.max(q.passed, M); } }
           q.t += dt; sum += q.n; area += q.n * sqm(q.k, q.t, q.g);
         }
         if (whole) {
@@ -147,7 +147,7 @@
 
   /* ---------- the life cycle by size, for the diagram ----------
      Yearly shares for a typical planting: s survival in a calm year, up and stay by the usual formula for a stage of fixed length (Crouse et al. 1987).
-     year: { heat: °C-weeks, storm: 0..1 share taken by a storm } changes them for one kind of year. */
+     year: { heat: °C-weeks, storm: 1 for a year with a storm of 75 knots } changes them for one kind of year. */
   var CUT = { elk: [16, 40], stag: [17, 45] };
   /* Measured where a study followed wild colonies. Staghorn: 300 colonies at two sites in Puerto Rico, 2011 to 2013, no storm and no bleaching, both years pooled
      (Mercado-Molina et al. 2015). Classes by total length of living branches. Moves over two classes are added to the nearest one. */
@@ -163,7 +163,7 @@
   function when(f, v) { for (var t = 0; t < 40; t += .02) if (f(t) >= v) return t; return 40; }
   function stages(c, a, year) {
     var key = c.d.arms[a], m = c.m[a]; if (!SIZE[key]) return null; var spk = m.sp, y = year || {}, lt = c.sp.heat50 ? c.sp.lt[0] : 0, out;
-    var left = function (age, i) { var ad = m.kind === 'seed' && c.sp.adv ? c.sp.adv[0] * SM.fading((m.young || 0) + age) : 0, M = c.sp.heat50 && y.heat ? SM.heatLoss(c.sp, y.heat, lt, ad) : 0; return (1 - M) * (y.storm ? 1 - SM.stormLoss(m, .5, 100, age) : 1); };
+    var left = function (age, i) { var ad = m.kind === 'seed' && c.sp.adv ? c.sp.adv[0] * SM.fading((m.young || 0) + age) : 0, M = c.sp.heat50 && y.heat ? SM.heatLoss(c.sp, y.heat, lt, ad) : 0; return (1 - M) * (y.storm ? 1 - SM.stormLoss(m, .5, SM.GUST) : 1); };
     if (WILD[spk] && y.storm && STORMY[spk]) return WILD[spk].map(function (z, i) { var h = STORMY[spk][i]; return { name: z[0], size: z[1], stay: h[0], up: h[1], down: h[2], die: h[3] }; });
     if (WILD[spk]) return WILD[spk].map(function (z, i) { var k = left(z[6], i); return { name: z[0], size: z[1], stay: z[2] * k, up: z[3] === null ? null : z[3] * k, down: z[4] === null ? null : z[4] * k, die: 1 - (1 - z[5]) * k }; });
     var share = function (p, d) { if (d <= 1) return [0, p]; var pd = Math.pow(p, d), up = pd * (1 - p) / (1 - pd); return [p - up, up]; };

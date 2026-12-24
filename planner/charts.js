@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var root = window, doc = root.document, C = root.CLIMATE || { y0: 1985, heat: [], storms: [], s0: 1951, s1: 2026 };
-  var INK = '#0b2a3c', GRID = '#e3e6e4', BASE = '#b9c4c9', DASH = '#5d717c', GREY = '#7d929c', GONE = '#9fb0b7', HOT = '#e9c46a', COL = ['#c9731a', '#00737f'];
+  var INK = '#0b2a3c', GRID = '#e3e6e4', BASE = '#b9c4c9', DASH = '#5d717c', GREY = '#7d929c', GONE = '#9fb0b7', HOT = '#e9c46a', COL = ['#c9731a', '#00737f', '#3d5663']; /* the third color is for what belongs to neither method */
   var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   /* ---------- small tools ---------- */
@@ -119,6 +119,7 @@
   function size(n) { return n ? clamp(2.2 + Math.log(n) / Math.LN10 * 2.3, 4.6, 11) : 5; }
   /* a measured point: hollow when the number is not known, with an ink ring when it is from Belize */
   function point(x, y, r, arm, hollow, ring, pale) {
+    if (arm === 2) { var c2 = COL[2]; if (pale) return dot(x, y, r, 0, 'class="m" fill="' + (hollow ? '#fff' : tint(c2, .38)) + '" stroke="' + (hollow ? tint(c2, .5) : '#fff') + '" stroke-width="' + (hollow ? 2.4 : 1.8) + '"'); return (ring ? dot(x, y, r + 3.8, 0, 'fill="#fff"') + dot(x, y, r + 2.1, 0, 'fill="' + (hollow ? '#fff' : c2) + '" stroke="' + INK + '" stroke-width="2"') : dot(x, y, r + 2, 0, 'fill="#fff"')) + dot(x, y, r, 0, 'class="m" fill="' + (hollow ? '#fff' : c2) + '" stroke="' + (hollow ? c2 : '#fff') + '" stroke-width="' + (hollow ? 2.4 : 1.6) + '"'); }
     if (pale) return dot(x, y, r, arm, 'class="m" fill="' + (hollow ? '#fff' : tint(COL[arm], .38)) + '" stroke="' + (hollow ? tint(COL[arm], .5) : '#fff') + '" stroke-width="' + (hollow ? 2.4 : 1.8) + '"');
     if (hollow) return (ring ? dot(x, y, r + 4, arm, 'fill="#fff"') + dot(x, y, r + 2.1, arm, 'class="m" fill="#fff" stroke="' + INK + '" stroke-width="2.2"') : dot(x, y, r + 2.2, arm, 'fill="#fff"')) + dot(x, y, r, arm, (ring ? '' : 'class="m" ') + 'fill="#fff" stroke="' + COL[arm] + '" stroke-width="2.4"');
     return (ring ? dot(x, y, r + 3.4, arm, 'fill="#fff"') : '') + dot(x, y, r, arm, 'class="m" fill="' + COL[arm] + '" stroke="' + (ring ? INK : '#fff') + '" stroke-width="' + (ring ? 2.8 : 1.8) + '"');
@@ -225,7 +226,8 @@
   /* the weather symbol: filled for a hurricane, open for a tropical storm */
   function swirl(x, y, big, k) { var c = big ? INK : GREY; return '<g transform="translate(' + r1(x) + ' ' + r1(y) + ') scale(' + k + ')" fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linecap="round"><circle r="8.4" fill="#fff" stroke="none"/><circle r="' + (big ? 3.4 : 2.9) + '" fill="' + (big ? c : '#fff') + '" stroke-width="' + (big ? 0 : 2.2) + '"/><path d="M-6 1C-6 -5 0 -8 7 -7M6 -1C6 5 0 8 -7 7"/></g>'; }
   /* Every tropical storm and hurricane whose center passed within 100 km: year against highest wind */
-  function storms(narrow) {
+  /* say: more words for the note on a storm, given its wind */
+  function storms(narrow, say) {
     return fit(narrow, 330, 1000, function (W, sm) {
       var a = (C.s0 || 1951) - 2.5, z = (C.s1 || 2026) + 1.5, l = 38, r = 6, t = 12, b = 30, top = 150, H = t + (sm ? 186 : 200) + b, X = function (v) { return l + (W - l - r) * (v - a) / (z - a); }, Y = function (v) { return r1(t + (H - t - b) * (1 - Math.min(v, top) / top)); }, y0 = Y(0), y, i, big = function (e) { return e[2] >= 64; };
       var s = '', st = sm ? 20 : 10, stems = '', marks = '', kb = sm ? 1 : 1.12, ks = sm ? .72 : .82, q = C.storms.slice().sort(function (m, n) { return n[2] - m[2]; }), H5 = q.filter(big), taken = [[l, Y(64) - 1, W, Y(64) + 1]];
@@ -240,8 +242,8 @@
       s += grid(l, W - r, Y, [0, 50, 100, 150], String, no) + T(l - 9, y0 + 23, 'Year', { a: 'end' }); for (y = Math.ceil(a / st) * st; y < z; y += st) if (X(y) - tw(y) / 2 > l) s += L(X(y), y0, X(y), y0 + 6, BASE) + T(X(y), y0 + 23, y, { a: 'middle' });
       s += rule(l, Y(64), W - r, Y(64), DASH, 1.4, '5 4', no) + (clear ? T(name.x, Y(64) - 6, lab, { a: 'middle' }) : no.some(function (b) { return lap(b, [l - 28, Y(64) - 7, l - 6, Y(64) + 7]) > 0; }) ? '' : T(l - 9, Y(64) + 4.5, '64', { a: 'end', c: 's' }));
       q.forEach(function (e) { var x = X(e[0]), v = Y(e[2]); stems += L(x, v + 7, x, y0, big(e) ? DASH : BASE, 1.6);
-        marks += tip('<b>' + (big(e) ? 'Hurricane ' : 'Tropical Storm ') + esc(e[1]) + ', ' + e[0] + '</b><br>' + e[2] + ' knots (' + num(e[2] * 1.852) + ' km/h)', box(x - 12, v - 13, 24, y0 - v + 13, 'transparent', 'rx="6"') + swirl(x, v, big(e), big(e) ? kb : ks), '', 1); });
-      return [H, s + stems + marks + names.map(function (p) { return (p.up ? L(p.up[0], p.up[1], p.up[0], p.up[2], BASE, 1.3) : '') + T(p.x, p.y, p.e[1], { a: p.a, c: 's' }); }).join(''), 'Storms whose center passed within 100 km of the Snake Cayes, ' + (C.s0 || 1951) + ' to ' + (C.s1 || 2026) + ', by highest wind. ' + H5.length + ' hurricanes and ' + (q.length - H5.length) + ' tropical storms: ' + C.storms.map(function (e) { return e[1] + ' ' + e[0] + ', ' + e[2] + ' knots'; }).join('; ') + '.'];
+        marks += tip('<b>' + (big(e) ? 'Hurricane ' : 'Tropical Storm ') + esc(e[1]) + ', ' + e[0] + '</b><br>' + e[2] + ' knots (' + num(e[2] * 1.852) + ' km/h) at the Cayes' + (say ? say(e[2]) : ''), box(x - 12, v - 13, 24, y0 - v + 13, 'transparent', 'rx="6"') + swirl(x, v, big(e), big(e) ? kb : ks), '', 1); });
+      return [H, s + stems + marks + names.map(function (p) { return (p.up ? L(p.up[0], p.up[1], p.up[0], p.up[2], BASE, 1.3) : '') + T(p.x, p.y, p.e[1], { a: p.a, c: 's' }); }).join(''), 'Strongest storm wind at the Snake Cayes in each year, ' + (C.s0 || 1951) + ' to ' + (C.s1 || 2026) + '. ' + q.length + ' years with 34 knots or more, ' + H5.length + ' of them with 64 or more: ' + C.storms.map(function (e) { return e[1] + ' ' + e[0] + ', ' + e[2] + ' knots'; }).join('; ') + '.'];
     });
   }
 
@@ -290,7 +292,7 @@
 
   /* Share killed against heat stress. curves: [{arm, mid, lo, hi, name}], points: [{x, y, n, arm, tip, near}], marks: [[year, heat], ...] */
   var HEATAX = { from: 0, to: 22, ticks: [0, 4, 8, 12, 16, 20], label: 'Peak heat stress of the summer (°C-weeks)', unit: '°C-weeks', what: 'Share killed in one summer against its peak heat stress, 0 to 22 °C-weeks. ', last: function (n) { return 'The last ' + n + ' summers at the Snake Cayes'; }, any: 'any heat shown', col: heatColor };
-  var WINDAX = { from: 20, to: 130, ticks: [34, 64, 96, 120], label: 'Strongest sustained wind at the site (knots)', unit: 'knots', what: 'Share lost in a storm against the strongest wind at the site, 20 to 130 knots. ', last: function (n) { return 'The ' + n + ' storms with 34 knots or more at the Snake Cayes since 1951'; }, any: 'any wind shown', col: function (v) { return v >= 64 ? '#12313f' : '#8fa3ab'; } };
+  var WINDAX = { from: 20, to: 130, ticks: [34, 50, 64, 80, 100, 120], label: 'Strongest sustained wind at the site (knots)', unit: 'knots', what: 'Share lost in a storm against the strongest wind at the site, 20 to 130 knots. ', last: function (n) { return 'The winds of the ' + n + ' years with 34 knots or more at the Snake Cayes since 1951'; }, any: 'any wind shown', lost: 'lost', col: function (v) { return v >= 64 ? '#12313f' : '#8fa3ab'; } };
   function dose(curves, points, marks, narrow, ax) {
     ax = ax || HEATAX; curves = Array.isArray(curves) ? curves : []; points = points || []; marks = marks || [];
     return fit(narrow, 330, 580, function (W, sm) {
@@ -329,11 +331,11 @@
       ax.ticks.forEach(function (v) { s += T(X(v), y0 + rug + 18, v, { a: 'middle' }); }); wrap(ax.label, Math.min(300, W - 8)).forEach(function (z, i) { var w = tw(z) / 2; s += T(clamp(X((mn + mx) / 2), w, W - w), y0 + rug + 40 + 16 * i, z, { a: 'middle' }); if (i) H += 16; });
       C2.forEach(function (c) {
         var lo = pts(c.lo), hi = pts(c.hi), col = COL[c.arm]; if (lo.length > 1 && hi.length > 1) bands += '<path d="M' + smooth(lo) + 'L' + smooth(hi.reverse()) + 'Z" fill="' + col + '" fill-opacity=".15"/>'; lines += '<path d="M' + smooth(pts(c.mid)) + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
-        var half = null; c.mid.forEach(function (q, i, z) { if (i && half === null && z[i - 1][1] < .5 && q[1] >= .5) half = z[i - 1][0] + (q[0] - z[i - 1][0]) * (.5 - z[i - 1][1]) / (q[1] - z[i - 1][1]); }); say.push((c.name ? cap(c.name) : 'Method ' + 'AB'[c.arm]) + ': ' + (half === null ? 'fewer than half killed at ' + ax.any : 'half killed at about ' + r1(half) + ' ' + ax.unit)); });
+        var half = null; c.mid.forEach(function (q, i, z) { if (i && half === null && z[i - 1][1] < .5 && q[1] >= .5) half = z[i - 1][0] + (q[0] - z[i - 1][0]) * (.5 - z[i - 1][1]) / (q[1] - z[i - 1][1]); }); say.push((c.name ? cap(c.name) : c.arm === 2 ? 'Model' : 'Method ' + 'AB'[c.arm]) + ': ' + (half === null ? 'fewer than half ' + (ax.lost || 'killed') + ' at ' + ax.any : 'half ' + (ax.lost || 'killed') + ' at about ' + r1(half) + ' ' + ax.unit)); });
       /* the summers of the record, as ticks under the axis; those too close to pick apart share one tooltip */
       var ticks = '', R = marks.filter(function (m) { return m && ok(m[1]); }).sort(function (m, n) { return m[1] - n[1]; });
       share(R.map(function (m) { return X(m[1]); })).forEach(function (g) { var m = R.slice(g[2], g[3] + 1); ticks += tip('<b>Snake Cayes</b>' + m.map(function (e) { return '<br>' + e[0] + ': ' + e[1] + ' ' + ax.unit; }).join(''), box(g[0], y0 + 7, g[1] - g[0], 25, 'transparent') + m.map(function (e) { return L(X(e[1]), y0 + 14, X(e[1]), y0 + 26, ax.col(e[1]), 3.2, '', 'class="m" stroke-linecap="round"'); }).join('')); });
-      var dots = P.map(function (q) { var p = q.p; return tip(p.tip || '<b>' + pct(p.y) + ' killed</b><br>' + r1(p.x) + ' ' + ax.unit + (p.n ? '<br>' + num(p.n) + ' counted' : ''), '<circle cx="' + r1(q.x) + '" cy="' + r1(q.y) + '" r="' + r1(Math.max(13, q.r + 3)) + '" fill="transparent"/>' + point(q.x, q.y, q.r, p.arm ? 1 : 0, !p.n, p.near) + (p.x > mx ? path([[q.x + q.r + 3, q.y - 4], [q.x + q.r + 7, q.y], [q.x + q.r + 3, q.y + 4]], COL[p.arm ? 1 : 0], 2) : '')); }).join('');
+      var dots = P.map(function (q) { var p = q.p; return tip(p.tip || '<b>' + pct(p.y) + ' killed</b><br>' + r1(p.x) + ' ' + ax.unit + (p.n ? '<br>' + num(p.n) + ' counted' : ''), '<circle cx="' + r1(q.x) + '" cy="' + r1(q.y) + '" r="' + r1(Math.max(13, q.r + 3)) + '" fill="transparent"/>' + point(q.x, q.y, q.r, p.arm === 2 ? 2 : p.arm ? 1 : 0, !p.n, p.near, p.pale) + (p.x > mx ? path([[q.x + q.r + 3, q.y - 4], [q.x + q.r + 7, q.y], [q.x + q.r + 3, q.y + 4]], COL[p.arm === 2 ? 2 : p.arm ? 1 : 0], 2) : '')); }).join('');
       return [H, s + bands + lines + names + ticks + dots, ax.what + say.join('. ') + (say.length ? '. ' : '') + P.length + ' measured counts' + (marks.length ? '. ' + ax.last(marks.length) + ' ranged from ' + Math.min.apply(0, marks.map(function (m) { return m[1]; })) + ' to ' + Math.max.apply(0, marks.map(function (m) { return m[1]; })) + ' ' + ax.unit : '') + '.'];
     });
   }
@@ -575,7 +577,7 @@
     if (k === 'a' || k === 'b') s = g(6.4, k === 'b' ? 1 : 0); if (k === 'open-a' || k === 'open-b') s = g(5.4, k === 'open-b' ? 1 : 0, 1);
     if (k === 'near') { w = 38; s = dot(9, 8, 5.4, 0, 'fill="' + COL[0] + '" stroke="' + INK + '" stroke-width="2.4"') + dot(28, 8, 5.4, 1, 'fill="' + COL[1] + '" stroke="' + INK + '" stroke-width="2.4"'); }
     if (k === 'size') { w = 59; h = 22; s = dot(5.6, 11, size(30), 0, 'fill="' + GREY + '"') + dot(23, 11, size(500), 0, 'fill="' + GREY + '"') + dot(46, 11, size(1e4), 0, 'fill="' + GREY + '"'); }
-    if (k === 'solid') s = dot(9, 8, 6.2, 0, 'fill="' + INK + '"');
+    if (k === 'solid') s = dot(9, 8, 6.2, 0, 'fill="' + INK + '"'); if (k === 'slate') s = dot(9, 8, 6.2, 0, 'fill="' + COL[2] + '"'); if (k === 'open-s') s = dot(9, 8, 5.4, 0, 'fill="#fff" stroke="' + COL[2] + '" stroke-width="2.4"'); if (k === 'near-s') s = dot(9, 8, 6.6, 0, 'fill="#fff" stroke="' + INK + '" stroke-width="2"') + dot(9, 8, 3.6, 0, 'fill="' + COL[2] + '"'); if (k === 'wind') { w = 14; s = [0, 1, 2].map(function (i) { return L(2 + i * 5, 2.5, 2 + i * 5, 13.5, i === 2 ? INK : '#8fa3ab', 3.2, '', 'stroke-linecap="round"'); }).join(''); }
     if (k === 'nino' || k === 'nino3') s = '<circle cx="9" cy="8" r="4" fill="' + (k === 'nino3' ? INK : '#fff') + '" stroke="' + INK + '" stroke-width="1.9"/>';
     if (k === 'ring') s = '<circle cx="9" cy="8" r="4.8" fill="#fff" stroke="' + INK + '" stroke-width="2"/>';
     if (k === 'near-a' || k === 'near-b') s = dot(9, 8, 5.4, k === 'near-b' ? 1 : 0, 'fill="' + COL[k === 'near-b' ? 1 : 0] + '" stroke="' + INK + '" stroke-width="2.4"');

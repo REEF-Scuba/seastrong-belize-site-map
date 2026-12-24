@@ -7,8 +7,10 @@
      Pacific in the summer itself adds nothing (.13, se .73), and neither does the winter one year earlier (.67, se .55). For Belize as a whole the slope is 1.91 (se .63).
    NINO: the summers that stand for 2027. A very strong El Niño is under way, and NOAA expects it to stay strong through January to March 2027 (statement of 10 December 2026). These are the summers of the last 12
      that followed a winter with an index of .9 or more. Their mean, 12.7 °C-weeks, equals what the fit gives for 2027 at an index of 1.8.
-   STORMS: tropical storms and hurricanes whose center passed within 100 km of 16.22 N, 88.57 W while their winds
-     were 34 knots or more. IBTrACS v04r01, 1951 to 2026. [year, name, highest wind in knots within 100 km, day of year] */
+   STORMS: the strongest storm wind at the Snake Cayes (16.22 N, 88.57 W) in every year in which it reached 34 knots, 1951 to 2026. [year, name, sustained wind at the Cayes in knots, day of year]
+     Worked out from the tracks of IBTrACS v04r01 (review/storms/wind4.py). From 2001 the measured extent of the winds in each quarter of the storm is used, for Mitch, Keith and Iris that of the
+     advisories, and before 1998 the usual profile of a hurricane (Willoughby et al. 2006). Against 344 later cases with a measured extent the profile is off by about a fifth in either direction.
+     In 1961 Anna brought about the same wind in July. At Punta Gorda Hattie was put at 65 to 70 knots at the time (Stoddart 1963). */
 (function (root) {
   root.CLIMATE = {
     y0: 1985,
@@ -19,8 +21,7 @@
     peakDay: 283, /* the median date of the yearly peak in hot years is 10 October */
     warmest: 31.6, /* °C, highest daily sea surface temperature at the Snake Cayes, 2011 to 2026 */
     s0: 1951, s1: 2026,
-    storms: [[1954, 'Gilda', 55, 270], [1960, 'Abby', 70, 197], [1961, 'Hattie', 126, 304], [1969, 'Francelia', 85, 246], [1971, 'Laura', 56, 325],
-      [1974, 'Fifi', 84, 262], [1978, 'Greta', 96, 262], [1993, 'Gert', 35, 260], [1996, 'Kyle', 38, 286], [2001, 'Iris', 125, 282],
-      [2010, 'Matthew', 35, 268], [2011, 'Harvey', 55, 232], [2020, 'Nana', 65, 247], [2024, 'Sara', 35, 322]]
+    storms: [[1954, 'Gilda', 45, 270], [1960, 'Abby', 59, 197], [1961, 'Hattie', 64, 304], [1969, 'Francelia', 82, 246], [1971, 'Laura', 57, 325], [1974, 'Fifi', 78, 262],
+      [1978, 'Greta', 55, 262], [1998, 'Mitch', 35, 304], [2000, 'Keith', 34, 275], [2001, 'Iris', 111, 282], [2008, 'Arthur', 35, 153], [2020, 'Nana', 38, 247]]
   };
 })(typeof self !== 'undefined' ? self : globalThis);
