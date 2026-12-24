@@ -100,6 +100,10 @@ The projection to 2047 carries the survival curves on. For red mangrove the plan
 - the benefit of mixing parents, and that touching fragments of different parents do not harm one another. In the field they do (Blanco-Pimentel et al. 2024), so the fragments need some space
 - that the difference between a summer like 2023 and one like 2024 is chance. If a hot summer weakens corals for the next one, two in a row would be worse than shown
 
+## Methods without a measured value
+
+Where no study was found that planted a species in some way and followed it, the page uses a placeholder, and calls it that in every label. It starts at the survival of the best tested method of the species, so that it favors neither side. A value entered by hand is called an own estimate.
+
 ## Evidence marks
 
 `strong`: several field studies agree. `fair`: few, distant or mixed field data. `thin`: one small study, a borrowed value or an assumption. On the page every mark carries its reason. The table of rates shows how each value was worked out.
