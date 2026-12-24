@@ -20,6 +20,7 @@
      storm: share lost when a hurricane passes within 100 km, lowest and highest. young: years old when planted (bred corals).
      Each published planting counts once. Red mangrove: the later losses of Lewis et al. 2025 hold a weak hurricane, so half of them (on the log scale) are left out of the curve.
      Elkhorn fragments of 10 cm, of 30 cm and bred corals share one fit (refit/calm/calm3.py): 21 groups on ten reefs, with a spread between reefs, one between plantings, an effect of size and one of being bred. It counts part of the good record of the bred corals as that of their reefs, because no reef is known that held both.
+     Elkhorn settlers: seven plantings fitted together, counts at half weight because settlers of a tile share its fate. In Curacao about a quarter of the yearlings of one planting were alive after 2.6 years and 24 of 26 of two others after 2.3 years, so k is 0.21 (80% range 0.16 to 0.28).
      The shape k is 0.2 for all mangroves. It gives losses of about 6% a year between the first and the third year, as counted in Belize and on Grand Bahama (7% a year each, McKee 1995, Lewis et al. 2025). */
   var MAT = {
     redProp: { sp: 'red', kind: 'seed', a: -.55, k: .2, sd: 1.5, se: .27, storm: [0, .7] },
@@ -39,7 +40,7 @@
     elkFrag: { sp: 'elk', kind: 'clone', a: -1.13, k: .7, sd: .95, se: .38, storm: [.05, .75] },
     elkLarge: { sp: 'elk', kind: 'clone', a: -2.75, k: .7, sd: .95, se: .5, storm: [.05, .65] },
     elkBred: { sp: 'elk', kind: 'seed', a: -3.63, k: .7, sd: .95, se: .75, storm: [0, .7], young: 3 },
-    elkSettle: { sp: 'elk', kind: 'seed', a: 1.3, k: .54, sd: .4, se: .2, storm: [.3, .8], young: 0 },
+    elkSettle: { sp: 'elk', kind: 'seed', a: 1.39, k: .21, sd: .45, se: .21, storm: [.3, .8], young: 0 },
     stagFrag: { sp: 'stag', kind: 'clone', a: -1.65, k: 1, sd: .95, se: .2, storm: [.1, .7] },
     stagBred: { sp: 'stag', kind: 'seed', a: -1.8, k: 1, sd: 1.2, se: .8, storm: [.1, .7], young: 1.2 },
     starMicro: { sp: 'star', kind: 'clone', a: -2.1, k: 1, sd: 1.3, se: .6, storm: [.05, .4] },

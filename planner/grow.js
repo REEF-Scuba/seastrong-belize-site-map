@@ -90,8 +90,8 @@
      Everything is per 100 planted. */
   var FRAG = { elk: 'elkFrag', stag: 'stagFrag' }, NEW = { elk: 'elkSettle', stag: 'elkSettle', red: 'redProp' }, PEAK = C.peakDay / 365;
   /* New corals from spawning are counted from their first birthday on. From then on they lose far less than settlers in their first year: of those alive at 11 to 12 months 27% and 92% lived on to 28 to 31 months in Curacao
-     (Chamberland et al. 2015, Latijnhouwers et al. 2024). The best planting there gives the curve for these later years. */
-  var LATER = { elk: { a: .72, k: .54 }, stag: { a: .72, k: .54 } };
+     (Chamberland et al. 2015, Latijnhouwers et al. 2024). The curve fitted to all seven plantings of settlers lies between the two. */
+  var LATER = { elk: { a: 1.39, k: .21 }, stag: { a: 1.39, k: .21 } };
   function lives(t0, t1, a, kk) { return SM.alive(a, kk, t1) / SM.alive(a, kk, t0); }
   /* Red mangrove from the fifth year on. The plantings behind its curve were followed for 4.6 years at most, and the curve levels off at under 1% a year. From then on, and for new seedlings,
      the yearly losses of the life cycle apply if they are larger: 5% until a tree flowers and 2% after that. Wild forest: 15% of saplings, 4% of trees (Lopez-Hoffman et al. 2007). */
