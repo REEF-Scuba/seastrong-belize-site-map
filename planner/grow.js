@@ -45,17 +45,19 @@
   function sheds(spk, d) { return spk === 'elk' ? Math.max(0, Math.min(1, (d - 25) / 20)) : 1; }
 
   /* Share of survivors able to reproduce, t years after planting.
-     Elkhorn: none under 16 cm, 53% at 37 cm (Mendoza Quiroz et al. 2023), in a straight line. Bred corals not before four years of age and,
+     Elkhorn: none under 16 cm, 53% at 37 cm (Mendoza Quiroz et al. 2023), 88% from 71 cm on (29 of 33 wild colonies in Panama, Soong and Lang 1992), in straight lines. Bred corals not before four years of age and,
      when planted at three, not before three years on the reef (in Curacao they were planted at one and spawned at four, Chamberland et al. 2016). Fragments not before 4.3 years on the reef:
      planted ones first spawned after 52 to 62 months in Florida and after about 60 in Belize (Williams et al. 2023).
      A stand planted in 2016 is shown spawning from 2020 on (Muller et al. 2026), which fits. Large fragments not before 3.4 years, when they reach the 50 cm at which
      broken pieces in Florida held eggs 21 months after a storm (Lirman 2000).
-     Staghorn: none at 26 cm across, reached a year after planting, and all at 41 cm. A nursery colony gets halfway in two years (Schopmeyer et al. 2017, as cited).
+     Staghorn: none at 14 cm across and all at 40 cm, in a straight line, and none in the first year. In Panama none of 4 branches under 9 cm held eggs, 5 of 13 at 9 to 13 cm,
+     10 of 17 at 13 to 17 cm and 16 of 18 above (Soong and Lang 1992), and a colony is taken to be twice as wide as its branches are long. In Florida nurseries 49 of 61 colonies held eggs
+     at about 37 cm and all of 39 at about 51 cm (Koch et al. 2022, widths worked out from volumes). In Belize planted pieces first spawned after 16 months (Carne et al. 2016).
      Red mangrove: from three years of age, half at four and all at six (not before three years of age in Belize, Farnsworth et al. 1996), if tall enough: none at 0.7 m, all at 1.3 m (Gill and Tomlinson 1969 give about 1 m, Farnsworth et al. usually over 1.5 m, which this curve reaches after 3.5 years). */
   function fertile(k, t, g) {
     if (!SIZE[k]) return 0; var d = SIZE[k].d(t, g === undefined ? 1 : g), sp = SM.MAT[k].sp, lim = function (v) { return Math.max(0, Math.min(1, v)); };
-    if (sp === 'elk') return t >= { elkFrag: 4.3, elkLarge: 3.4, elkBred: 3, elkSettle: 4 }[k] ? lim((d - 16) / 21 * .53) : 0;
-    if (sp === 'stag') return lim((d - 26) / 15);
+    if (sp === 'elk') return t >= { elkFrag: 4.3, elkLarge: 3.4, elkBred: 3, elkSettle: 4 }[k] ? (d < 37 ? lim((d - 16) / 21 * .53) : Math.min(.88, .53 + (d - 37) / 34 * .35)) : 0;
+    if (sp === 'stag') return t >= 1 ? lim((d - 14) / 26) : 0;
     if (sp === 'red') { var age = t + SIZE[k].old; return (age < 4 ? lim((age - 3) / 2) : lim(.5 + (age - 4) / 4)) * lim((d - .7) / .6); }
     return 0;
   }
