@@ -96,6 +96,8 @@
   }
   /* points that would hide each other move sideways, at most 12 px. p: [{x, y, r}], largest first */
   function dodge(p) { var done = []; p.forEach(function (q) { var x0 = q.x, best = 0, top = -1; [0, 4, -4, 8, -8, 12, -12].some(function (d) { var m = 1e9; done.forEach(function (z) { m = Math.min(m, Math.hypot(x0 + d - z.x, q.y - z.y) / (q.r + z.r)); }); if (m > top + .02) { top = m; best = d; } return m >= .86; }); q.x = x0 + best; done.push(q); }); return p; }
+  /* equal or close values are stacked, so that each mark keeps its place on the scale. up: stacked upward from the line, in the order given */
+  function pile(p, h, up) { var done = []; (up ? p : p.slice().sort(function (a, b) { return a.x - b.x; })).forEach(function (q) { var y0 = q.y, k = (up ? [0, -1, -2, -3, -4] : [0, 1, -1, 2, -2, 3, -3]).filter(function (m) { return done.every(function (z) { return Math.hypot(q.x - z.x, y0 + m * h - z.y) >= .84 * (q.r + z.r); }); })[0] || 0; q.y = y0 + k * h; done.push(q); }); return p; }
   /* values and names to the right of the line ends, the first text level with the line end.
      q: [{y, t: [[text, class], ...], arm}]; near the floor the texts stand higher, so that they keep clear of the axis.
      tight: the lines end so close together that a label's place no longer tells whose it is, so each label starts with its marker */
@@ -340,7 +342,8 @@
       if (c.tr === 'm') P += box(X, Y, w, h, '#bfe0e3', 'rx="' + rx + '"') + '<path d="M' + r1(X) + ' ' + r1(Y + rx) + 'q0 ' + -rx + ' ' + rx + ' ' + -rx + 'h' + r1(w - 1.55 * rx) + 'L' + r1(X) + ' ' + r1(Y + h - .55 * rx) + 'z" fill="#fbdcb8"/>';
       else if (c.tr === 'c') P += box(X + .7, Y + .7, w - 1.4, h - 1.4, '#fff', 'rx="' + rx + '" fill-opacity=".5" stroke="' + INK + '" stroke-opacity=".5" stroke-width="1.1" stroke-dasharray="3 3"');
       else P += box(X, Y, w + (rx ? 0 : .3), h + (rx ? 0 : .3), c.tr === 'a' ? '#fbdcb8' : '#bfe0e3', 'rx="' + rx + '"');
-      var n = c.u.length, col = Math.ceil(Math.sqrt(n * w / h)) || 1, row = Math.ceil(n / col); c.u.forEach(function (u, j) { var m = blocks ? 2 : 1.5, px = X + m + (j % col + .5 + (rg.u() - .5) * .34) * (w - 2 * m) / col, py = Y + m + (Math.floor(j / col) + .5 + (rg.u() - .5) * .34) * (h - 2 * m) / row, on = o.check === undefined || u[1] > o.check; B += dot(px, py, on ? Math.min(3.1, 13 / Math.sqrt(n + 2) + .6) : 1.1, u[0], 'fill="' + (on ? COL[u[0]] : '#6f8189') + '"' + (on ? '' : ' fill-opacity=".8"')); }); });
+      var n = c.u.length, col = Math.ceil(Math.sqrt(n * w / h)) || 1, row = Math.ceil(n / col); c.u.forEach(function (u, j) { var m = blocks ? 2 : 1.5, px = X + m + (j % col + .5 + (rg.u() - .5) * .34) * (w - 2 * m) / col, py = Y + m + (Math.floor(j / col) + .5 + (rg.u() - .5) * .34) * (h - 2 * m) / row, on = o.check === undefined || u[1] > o.check; B += dot(px, py, on ? Math.min(3.1, 13 / Math.sqrt(n + 2) + .6) : 1.1, u[0], 'fill="' + (on ? (o.kin ? KINC[o.kin[u[2]]] : COL[u[0]]) : '#6f8189') + '"' + (on ? '' : ' fill-opacity=".8"')); });
+      if (o.kin && c.p !== undefined && !o.mini) B += '<circle cx="' + r1(X + w / 2) + '" cy="' + r1(Y + h / 2) + '" r="4.6" fill="#fff" fill-opacity=".92"/><text x="' + r1(X + w / 2) + '" y="' + r1(Y + h / 2 + 2.5) + '" text-anchor="middle" style="font:700 7px Inter,sans-serif;fill:' + INK + '">' + letter(c.p) + '</text>'; });
     var fr = ''; for (i in tile) { var q = tile[i], e = blocks ? .6 : 1.4; fr += box(q[0] + e, q[1] + e, q[2] - q[0] - 2 * e, q[3] - q[1] - 2 * e, 'none', 'rx="4" stroke="' + INK + '" stroke-width="' + (blocks ? 1 : 1.6) + '" stroke-opacity="' + (blocks ? .55 : .8) + '"'); }
     /* the plan is drawn in quarter meters, so the size of its one label depends on the screen */
     var small = o.narrow === undefined ? (root.innerWidth || 1000) < 761 : o.narrow, z = small ? 11 : 6.4, scale = o.mini ? '' : '<g transform="translate(1 206)"><path d="M0 0v5h50v-5" fill="none" stroke="' + INK + '" stroke-width="' + (small ? 1.3 : .8) + '"/><text x="55" y="' + (small ? 8 : 5.6) + '" style="font:500 ' + z + 'px Inter,sans-serif;fill:#4a606d">5 meters</text></g>';
@@ -568,6 +571,7 @@
     if (k === 'a' || k === 'b') s = g(6.4, k === 'b' ? 1 : 0); if (k === 'open-a' || k === 'open-b') s = g(5.4, k === 'open-b' ? 1 : 0, 1);
     if (k === 'near') { w = 38; s = dot(9, 8, 5.4, 0, 'fill="' + COL[0] + '" stroke="' + INK + '" stroke-width="2.4"') + dot(28, 8, 5.4, 1, 'fill="' + COL[1] + '" stroke="' + INK + '" stroke-width="2.4"'); }
     if (k === 'size') { w = 59; h = 22; s = dot(5.6, 11, size(30), 0, 'fill="' + GREY + '"') + dot(23, 11, size(500), 0, 'fill="' + GREY + '"') + dot(46, 11, size(1e4), 0, 'fill="' + GREY + '"'); }
+    if (k === 'solid') s = dot(9, 8, 6.2, 0, 'fill="' + INK + '"');
     if (k === 'ring') s = '<circle cx="9" cy="8" r="4.8" fill="#fff" stroke="' + INK + '" stroke-width="2"/>';
     if (k === 'near-a' || k === 'near-b') s = dot(9, 8, 5.4, k === 'near-b' ? 1 : 0, 'fill="' + COL[k === 'near-b' ? 1 : 0] + '" stroke="' + INK + '" stroke-width="2.4"');
     if (k === 'gone') s = dot(9, 8, 3, 0, 'fill="' + GONE + '"'); if (k === 'open') s = dot(9, 8, 5.4, 0, 'fill="#fff" stroke="' + GREY + '" stroke-width="2.4"'); if (k === 'pale') s = dot(9, 8, 6.2, 0, 'fill="' + tint(GREY, .45) + '"');
@@ -581,5 +585,84 @@
   /* the entries of a key: [[glyph, words], ...] */
   function key(list) { return list.map(function (q) { return '<span>' + glyph(q[0]) + esc(q[1]) + '</span>'; }).join(''); }
 
-  root.CHART = { survival: survival, waffle: waffle, timeline: timeline, storms: storms, heat: heat, toll: toll, dose: dose, plan: plan, thumb: thumb, fan: fan, whole: whole, grown: grown, two: two, month: month, strip: strip, repro: repro, cycle: cycle, life: life, tornado: tornado, trust: trust, key: key, glyph: glyph, dot: dot, COL: COL, esc: esc, pct: pct };
+  /* ---------- one parent or many ---------- */
+  /* Each parent colony has a letter and a color. The letter is what the divers write down, the color is the individual behind it. */
+  var KINC = ['#1f5f99', '#b3261e', '#2e7d4f', '#7b3fa0', '#8a5a00', '#c2407e', '#44545e', '#0e7490', '#9c4a21', '#4a49b5', '#5d6b00', '#8c1d56'];
+  function letter(i) { return String.fromCharCode(65 + i); }
+  /* which individual stands behind each of n parents, when a share of them are copies of others */
+  function kin(n, share) { var k = Math.max(1, Math.round(1 + (n - 1) * (1 - share))), o = [], i; for (i = 0; i < n; i++) o.push(i < k ? i : (i * 5 + 1) % k); return o; }
+  /* a small branched coral */
+  function twig(x, y, c, k) { return '<path transform="translate(' + r1(x) + ' ' + r1(y) + ') scale(' + (k || 1) + ')" d="M0 8V1M0 4L-5 -2V-7M0 1L4.6 -4V-8M-2.6 .8L-7.4 -1.6M0 1V-6" fill="none" stroke="' + c + '" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  /* a coral raised from spawn: a small round polyp */
+  function polyp(x, y, c) { var s = '', i; for (i = 0; i < 8; i++) { var a = i * Math.PI / 4; s += 'M' + r1(x + 3.4 * Math.cos(a)) + ' ' + r1(y + 3.4 * Math.sin(a)) + 'L' + r1(x + 7.6 * Math.cos(a)) + ' ' + r1(y + 7.6 * Math.sin(a)); } return '<path d="' + s + '" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="' + x + '" cy="' + y + '" r="4.2" fill="' + c + '"/><circle cx="' + x + '" cy="' + y + '" r="1.5" fill="#fff"/>'; }
+  /* the two questions of the method step: many individuals on the left, copies of one on the right */
+  function ask(k) {
+    var s = box(0, 0, 240, 96, '#eadfc6') + box(8, 8, 108, 80, '#fbdcb8', 'rx="8"') + box(124, 8, 108, 80, '#bfe0e3', 'rx="8"'), i;
+    for (i = 0; i < 8; i++) { var x = i % 4 * 25, y = Math.floor(i / 4) * 36; s += k === 'bred' ? polyp(24.5 + x, 30 + y, KINC[i]) : twig(24.5 + x, 30 + y, KINC[i]); s += twig(140.5 + x, 30 + y, KINC[0]); }
+    return '<svg viewBox="0 0 240 96" aria-hidden="true">' + s + '</svg>';
+  }
+  /* where the parents come from: 0 side by side, 1 spread over one reef, 2 one from each reef */
+  function reefs(k, ids) {
+    var s = box(0, 0, 200, 112, '#cfe5e6'), n = ids.length, i, P = [], blob = function (x, y, a, b) { return '<path d="M' + (x - a) + ' ' + y + 'c0 ' + -b * .9 + ' ' + a * .7 + ' ' + -b * 1.2 + ' ' + a + ' ' + -b + 's' + a * 1.1 + ' ' + b * .2 + ' ' + a + ' ' + b + 's' + -a * .5 + ' ' + b * 1.1 + ' ' + -a + ' ' + b + 's' + -a + ' ' + -b * .1 + ' ' + -a + ' ' + -b + 'z" fill="#e8dbbd" stroke="#cbb98d" stroke-width="1.4"/>'; };
+    if (k < 2) s += blob(100, 56, 86, 44); if (k === 2) { var cols = n > 8 ? 4 : n > 4 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / cols); for (i = 0; i < n; i++) { var x = 200 * (i % cols + .5) / cols + (Math.floor(i / cols) % 2 ? 5 : -5), y = 112 * (Math.floor(i / cols) + .5) / rows + (i % 2 ? 4 : -4); s += blob(x, y, Math.min(19, 78 / cols), Math.min(16, 44 / rows)); P.push([x, y]); } }
+    if (k === 0) for (i = 0; i < n; i++) { var a = i * 2.4, r = 5.2 * Math.sqrt(i + .4) * 1.75; P.push([92 + r * Math.cos(a), 56 + r * .8 * Math.sin(a)]); }
+    if (k === 1) for (i = 0; i < n; i++) { var c1 = Math.ceil(n / 2), up = i < c1, m = up ? c1 : n - c1, j = up ? i : i - c1; P.push([100 + (m > 1 ? (j / (m - 1) - .5) * (up ? 124 : 112) : 0), up ? 42 + (j % 2 ? -6 : 3) : 71 + (j % 2 ? 6 : -2)]); }
+    return '<svg viewBox="0 0 200 112" aria-hidden="true">' + s + P.map(function (p, i) { return twig(p[0], p[1], KINC[ids[i]], n > 8 && k === 2 ? .82 : .95); }).join('') + '</svg>';
+  }
+  /* how many of the colonies sampled were copies. pts: [share, place, counts, study]; other: the same for the other species, drawn hollow */
+  function copies(pts, other, narrow) {
+    return fit(narrow, 300, 300, function (W) {
+      var a = 9, w = W - 18, X = function (v) { return a + w * v; }, all = pts.map(function (p) { return [p, 0]; }).concat(other.map(function (p) { return [p, 1]; })), P = pile(all.map(function (q) { return { x: X(q[0][0]), y: 0, r: q[1] ? 5.5 : 7, q: q }; }), 12, 1), y = 12 + Math.max.apply(0, P.map(function (p) { return Math.abs(p.y); })), s = L(X(0), y, X(1), y, BASE);
+      [0, .5, 1].forEach(function (v) { s += L(X(v), y - 11, X(v), y + 11, GRID) + T(clamp(X(v), tw(pct(v)) / 2, W - tw(pct(v)) / 2), y + 29, pct(v), { a: 'middle' }); });
+      s += P.map(function (p) { var e = p.q[0], cy = r1(p.y + y); return tip('<b>' + pct(e[0]) + ' were copies</b><br>' + e[1] + '<br>' + e[2], '<circle cx="' + r1(p.x) + '" cy="' + cy + '" r="12" fill="transparent"/><circle class="m" cx="' + r1(p.x) + '" cy="' + cy + '" r="' + p.r + '" ' + (p.q[1] ? 'fill="#fff" stroke="' + GREY + '" stroke-width="2"' : 'fill="' + INK + '" stroke="#fff" stroke-width="1.8"') + '/>'); }).join('');
+      return [y + 34, s, 'Share of the colonies sampled that were copies of another: ' + pts.map(function (e) { return pct(e[0]) + ' at ' + e[1]; }).join(', ')];
+    });
+  }
+  /* four blocks, each with a mixed plot and a plot of one parent. ids: the individual behind each letter; one: the same parent in every block */
+  function kinds(ids, one, per, narrow) {
+    return fit(narrow, 330, 960, function (W, sm) {
+      var n = ids.length, cols = sm ? 2 : 4, gap = sm ? 14 : 22, bw = (W - gap * (cols - 1)) / cols, pw = (bw - 14) / 2, m = Math.max(3, Math.min(8, per)), rc = pw > 84 ? 3 : 2, rr = Math.ceil(m / rc), r = Math.min(10.5, (pw - 8) / rc / 2 - 1.5), ph = rr * (2 * r + 5) + 12, s = '', b, i, t = 0, bh = ph + 34;
+      var coral = function (x, y, k, arm) { return (arm ? dot(x, y, r * 1.04, 1, 'fill="' + KINC[ids[k]] + '" stroke="#fff" stroke-width="1.3"') : dot(x, y, r, 0, 'fill="' + KINC[ids[k]] + '" stroke="#fff" stroke-width="1.3"')) + '<text x="' + r1(x) + '" y="' + r1(y + 4.2) + '" text-anchor="middle" style="fill:#fff;font-weight:650;font-size:' + (r < 9 ? 11 : 12) + 'px">' + letter(k) + '</text>'; };
+      for (b = 0; b < 4; b++) {
+        var x0 = (b % cols) * (bw + gap), y0 = Math.floor(b / cols) * (bh + 16), p = one ? 0 : b % n;
+        s += box(x0, y0, bw, bh, '#f3ecdc', 'rx="10"');
+        [0, 1].forEach(function (arm) { var x1 = x0 + 5 + arm * (pw + 4), y1 = y0 + 5; s += box(x1, y1, pw, ph, arm ? '#bfe0e3' : '#fbdcb8', 'rx="7"') + T(x1 + pw / 2, y1 + ph + 18, arm ? (sm ? 'Parent ' : 'One parent, ') + letter(p) : 'Mixed', { a: 'middle', c: 'i' }); for (i = 0; i < m; i++) { var k = arm ? p : t++ % n; s += coral(x1 + 4 + (i % rc + .5) * (pw - 8) / rc, y1 + 6 + (Math.floor(i / rc) + .5) * (ph - 12) / rr, k, arm); } });
+      }
+      return [Math.ceil(4 / cols) * (bh + 16) - 14, s, 'Four blocks. Each holds a mixed plot with fragments of ' + n + ' parents in turn and a plot of a single parent' + (one ? ', the same one in every block.' : ', a different one in each block.')];
+    });
+  }
+  /* survival by parent colony in published plantings: one row for each planting, one mark for each parent */
+  function byparent(rows, narrow) {
+    return fit(narrow, 330, 640, function (W, sm) {
+      var l = sm ? 0 : Math.min(W * .46, 300), a = l + 9, w = W - a - 12, X = function (v) { return a + w * v; }, rh = sm ? 98 : 64, y = 4, s = '', say = [];
+      [0, .25, .5, .75, 1].forEach(function (v) { s += L(X(v), 4, X(v), 4 + rows.length * rh, v ? GRID : BASE) + T(clamp(X(v), l + tw(pct(v)) / 2, W - tw(pct(v)) / 2), 4 + rows.length * rh + 20, pct(v), { a: 'middle' }); });
+      rows.forEach(function (q, i) {
+        var y0 = y + i * rh, yc = sm ? y0 + 68 : y0 + rh / 2, t = wrap(q.sub, sm ? W : l - 14), v = q.v.slice().sort(function (m, n) { return m - n; }), top = sm ? y0 + 15 : yc - (t.length * 16) / 2 + 4; if (i) s += L(0, y0, W, y0, GRID);
+        s += '<g>' + (sm ? box(0, y0 + 2, W, 16 * t.length + 20, '#fff', 'fill-opacity=".9"') : '') + T(0, top, q.name + ', ' + q.n.split(',')[0], { c: 's' }) + t.map(function (z, j) { return T(0, top + 16 * (j + 1), z); }).join('') + '</g>' + L(X(v[0]), yc, X(v[v.length - 1]), yc, tint(INK, .35), 2.4);
+        s += pile(v.map(function (e) { return { x: X(e), y: yc, r: 6 }; }), 11).map(function (p, j) { return tip('<b>' + pct(v[j]) + ' alive</b><br>' + (q.ends ? (j ? 'The best of eight parents' : 'The poorest of eight parents') : 'One of ' + q.n) + '<br>' + q.name + ', ' + q.sub, '<circle cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="12" fill="transparent"/><circle class="m" cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="' + (q.ends ? 7 : 6) + '" fill="' + (q.ends ? '#fff' : INK) + '" stroke="' + (q.ends ? INK : '#fff') + '" stroke-width="' + (q.ends ? 2.4 : 1.8) + '"/>'); }).join('');
+        say.push(q.name + ', ' + q.sub + ': ' + pct(v[0]) + ' to ' + pct(v[v.length - 1]) + ' alive, depending on the parent');
+      });
+      return [4 + rows.length * rh + 26, s, say.join('. ') + '.'];
+    });
+  }
+  /* plots by the share of their corals alive. h[arm]: shares of plots with none, under a quarter, to half, to three quarters, over three quarters alive */
+  function plotsBy(h, names, narrow) {
+    return fit(narrow, 330, 620, function (W, sm) {
+      var N = sm ? ['None', 'Under 25', '25 to 50', '50 to 75', 'Over 75'] : ['None', 'Under 25%', '25% to 50%', '50% to 75%', 'Over 75%'], leg = legend([0, 1], names, W), t = leg[0] + 12, l = 42, ph = 168, y0 = t + ph, top = nice(Math.max.apply(0, h[0].concat(h[1])), 1.12), Y = function (v) { return y0 - ph * v / top[0]; }, k = (W - l) / 5, bw = Math.min(34, k * .36), s = leg[1] + grid(l, W, Y, steps(top[0], top[1]), pct);
+      N.forEach(function (n, i) { var x = l + (i + .5) * k; s += T(x, y0 + 21, n, { a: 'middle', c: k < 58 ? 'z' : '' }); [0, 1].forEach(function (a) { var v = h[a][i], bx = x + (a ? 1 : -1) * (bw / 2 + 1); s += tip('<b>' + esc(pc(v)) + ' of the plots</b><br>' + esc(names[a]) + '<br>Alive: ' + n.toLowerCase() + (sm && i ? '%' : ''), box(bx - bw / 2 - 1, t, bw + 2, ph, 'transparent') + (v > 0 ? bar(bx, y0, bw, Math.max(1.5, y0 - Y(v)), COL[a]) : ''), '', 1) + (v > .03 ? T(bx, Y(v) - 6, Math.round(v * 100), { a: 'middle', c: 'z' }) : ''); }); });
+      return [y0 + (sm ? 46 : 30), s + (sm ? T(l + (W - l) / 2, y0 + 41, 'Share of the plot alive (%)', { a: 'middle' }) : ''), 'Plots by share alive. ' + [0, 1].map(function (a) { return names[a] + ': ' + N.map(function (n, i) { return n + ' ' + pc(h[a][i]); }).join(', '); }).join('. ') + '.'];
+    });
+  }
+  /* one simulated run, parent by parent. rows: [{k: letter index, id, a: [alive, planted] in mixed plots, b: the same in plots of its own}] */
+  function perParent(rows, names, narrow) {
+    return fit(narrow, 330, 620, function (W, sm) {
+      var leg = legend([0, 1], names, W), t = leg[0] + 6, rh = 27, l = 34, a = l + 9, w = W - a - 12, X = function (v) { return a + w * v; }, yb = t + rows.length * rh, s = leg[1];
+      [0, .25, .5, .75, 1].forEach(function (v) { s += L(X(v), t, X(v), yb, v ? GRID : BASE) + T(clamp(X(v), a + tw(pct(v)) / 2 - 9, W - tw(pct(v)) / 2), yb + 20, pct(v), { a: 'middle' }); });
+      rows.forEach(function (q, i) { var y = t + (i + .5) * rh, sh = function (z) { return z && z[1] ? z[0] / z[1] : null; }, u = [sh(q.a), sh(q.b)], in2 = [q.a, q.b]; s += '<circle cx="11" cy="' + r1(y) + '" r="10.5" fill="' + KINC[q.id] + '"/><text x="11" y="' + r1(y + 4.4) + '" text-anchor="middle" style="fill:#fff;font-weight:650;font-size:12px">' + letter(q.k) + '</text>' + (ok(u[0]) && ok(u[1]) ? L(X(u[0]), y, X(u[1]), y, tint(INK, .3), 2.4) : '');
+        [0, 1].forEach(function (b) { if (!ok(u[b])) return; s += tip('<b>Parent ' + letter(q.k) + ': ' + pct(u[b]) + ' alive</b><br>' + in2[b][0] + ' of ' + in2[b][1] + ' ' + esc(names[b].toLowerCase()), '<circle cx="' + r1(X(u[b])) + '" cy="' + r1(y) + '" r="12" fill="transparent"/>' + mark(X(u[b]), y, b ? 6.4 : 6.8, b)); }); });
+      return [yb + 26, s, 'Share alive by parent. ' + rows.map(function (q) { return letter(q.k) + ': ' + [q.a, q.b].map(function (z, i) { return z && z[1] ? pct(z[0] / z[1]) + (i ? ' alone' : ' in the mix') : ''; }).filter(Boolean).join(', '); }).join('. ') + '.'];
+    });
+  }
+
+  root.CHART = { survival: survival, waffle: waffle, timeline: timeline, storms: storms, heat: heat, toll: toll, dose: dose, plan: plan, thumb: thumb, fan: fan, whole: whole, grown: grown, two: two, month: month, strip: strip, repro: repro, cycle: cycle, life: life, tornado: tornado, kin: kin, letter: letter, ask: ask, reefs: reefs, copies: copies, kinds: kinds, byparent: byparent, plotsBy: plotsBy, perParent: perParent, trust: trust, key: key, glyph: glyph, dot: dot, COL: COL, esc: esc, pct: pct };
 })();

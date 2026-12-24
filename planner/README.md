@@ -37,6 +37,18 @@ Survival, the tests and the bands of survival use 4,000 runs. Living area at the
 
 The 5% level holds for the Cayes planted. A statement about Cayes in general would take each Caye as one replicate, and more Cayes.
 
+## One parent or many
+
+For elkhorn and staghorn the model can also compare two ways of planting fragments. Mixed plots hold fragments of all parent colonies, one-parent plots those of a single colony. Both kinds draw on the same parents, so on average they survive equally well unless mixing itself changes survival.
+
+Every run draws the parents. They differ in calm years (standard deviation of 0.5 in the log odds of living), in heat (1.6 in a summer that kills half) and a little from Caye to Caye (0.3, an assumption). The first two are own estimates from Pausch et al. 2018, Million et al. 2022, Drury et al. 2017 and Goergen and Gilliam 2018. Together they give about 1.3 after a severe summer, against 1.5 in the planting of Pausch et al. In the comparison of bred and cloned corals the parents of the fragments differ in calm years only.
+
+Parents that stand close together may be copies of one individual. The chance is set to 0.7 for elkhorn and 0.9 for staghorn among close neighbors, 0.1 and 0.4 on the same reef, and none on separate reefs (Irwin et al. 2017, Porto-Hannes et al. 2015, Canty et al. 2021, Drury et al. 2019). Copies share all their traits.
+
+Every run is worked out twice, with the same weather, parents and chance. The first time mixing has no effect, as in both field experiments with corals (Ladd et al. 2017, Clements et al. 2026). The second time it adds 0.75 to the log odds of living, as much as the fall in disease from 43% to 26% in one nursery (Brown et al. 2022). This benefit rises with the chance that two corals of a mixed plot are different individuals, and has its full size with eight different parents.
+
+Three tests are made. The paired t test of the layout asks for an effect of mixing. The Cochran-Mantel-Haenszel test asks whether survival depends on the parent within the mixed plots, with each plot as a stratum. The Pitman-Morgan test asks whether one-parent plots vary more than mixed ones. Without blocks it is a ratio of variances.
+
 ## Heat
 
 Heat is in °C-weeks (degree heating weeks). One °C-week is one week at 1 °C above the average of the warmest month, and only days at least 1 °C above it count. The values are the yearly highest 12-week sums.
@@ -85,6 +97,7 @@ The projection to 2047 carries the survival curves on. For red mangrove the plan
 - rooted white mangrove branches: between the two field groups in that study and nursery seedlings
 - bred staghorn after the first 16 months: survival takes the shape of the fragment curve, growth that of nursery colonies, and the advantage in heat comes from bred elkhorn
 - planted turtle grass seedlings do as well as seedlings that settle by themselves (Whitfield et al. 2004, Kaldy and Dunton 1999)
+- the benefit of mixing parents, and that touching fragments of different parents do not harm one another. In the field they do (Blanco-Pimentel et al. 2024), so the fragments need some space
 - that the difference between a summer like 2023 and one like 2024 is chance. If a hot summer weakens corals for the next one, two in a row would be worse than shown
 
 ## Evidence marks
@@ -93,8 +106,8 @@ The projection to 2047 carries the survival curves on. For red mangrove the plan
 
 ## Checks
 
-- `node test.js` compares the layouts with a second, independently written program, at fixed survival and without weather (the largest gap must stay under 0.025). It prints the results of twelve designs, checks sizes at known ages against the studies, and checks that the bands, the projection and the life cycle agree with the counted runs.
-- In December 2026 the full simulation was written a second time from this description, in another language and with other random numbers, and a third time as a numerical integration. For elkhorn, staghorn and red mangrove all three agreed on survival and statistical power to within two percentage points. The second program also works out living area through the years, from planting to 2047. After the last change to the heat curves the second program was run again for seven pairs of methods. Of 426 numbers 423 lie within the tolerance set for each (1.6 percentage points for survival, 1.2 for power, 7% for areas), and the other three miss it by less than a tenth.
+- `node test.js` compares the layouts with a second, independently written program, at fixed survival and without weather (the largest gap must stay under 0.025). It prints the results of twelve designs, checks that the test of one parent and many reports few differences that do not exist, checks sizes at known ages against the studies, and checks that the bands, the projection and the life cycle agree with the counted runs.
+- In December 2026 the full simulation was written a second time from this description, in another language and with other random numbers, and a third time as a numerical integration. For elkhorn, staghorn and red mangrove all three agreed on survival and statistical power to within two percentage points. The second program also works out living area through the years, from planting to 2047. After the last change to the heat curves the second program was run again for seven pairs of methods. Of 426 numbers 423 lie within the tolerance set for each (1.6 percentage points for survival, 1.2 for power, 7% for areas), and the other three miss it by less than a tenth. The comparison of one parent and many was written twice as well. In 14 designs 223 of 224 numbers lie within the same tolerances, and the last one misses it by a twentieth.
 
 ## Adding a study
 

@@ -67,10 +67,23 @@
   var SHARED = .7, SITE = .5, TOUGH = .5; /* share of planting-to-planting spread common to both methods; share that is between Cayes rather than between runs; how far the survivors of a hot summer are the tougher ones */
   var TROPICAL = .3; /* what a tropical storm takes, as a share of what a hurricane takes */
 
+  /* ---------- one parent or many ----------
+     Fragments only. Arm 0: plots that mix fragments of all parents. Arm 1: plots cut from one parent. Both kinds draw on the same parents, so their average survival is the same unless mixing itself changes it (FX, log odds of living).
+     base: how much parents differ in calm years (standard deviation, log odds of living). heat: how much they differ in living through a summer that kills half. reef: how much one parent does better at one Caye than at another.
+     Own estimates: 0.8 in one calm year in Florida (10 parents on 9 reefs, open data of Million et al. 2022), no clear difference in two other calm trials (Drury et al. 2017, Goergen and Gilliam 2018), 1.5 after a severe summer (4 parents on 6 reefs, Pausch et al. 2018). 0.5 and 1.6 together give about 1.3 after such a summer.
+     same: chance that a chosen parent is a copy of another one, by the distance between them: close neighbors, the same reef, separate reefs (Irwin et al. 2017, Porto-Hannes et al. 2015, Canty et al. 2021, Drury et al. 2019).
+     FX: none, as in both field experiments with corals (Ladd et al. 2017, Clements et al. 2026), or as strong as the fall in disease in one nursery, from 43% to 26% (Brown et al. 2022).
+     The benefit needs variety. It grows with the chance that two corals of a mixed plot are different individuals, and has its full size with eight different parents (VAR8). */
+  var PAR = { elk: { base: .5, heat: 1.6, reef: .3, same: [.7, .1, 0] }, stag: { base: .5, heat: 1.6, reef: .3, same: [.9, .4, 0] } }, FX = [0, .75];
+  var VAR8 = 1 - 1 / 8;
+  /* the chance that two corals of the mix are different individuals, compared with eight different parents. o: the individual behind each parent */
+  function variety(o) { var s = 0; o.forEach(function (e, i) { if (o.indexOf(e) !== i) return; var k = o.filter(function (v) { return v === e; }).length / o.length; s += k * k; }); return (1 - s) / VAR8; }
+  function isPar(d) { return /(Many|One)$/.test(d.arms[0] || ''); }
+
   function checks(d) { var t0 = T0[d.start]; return CHECKS.map(function (c) { return c - t0; }); }
   function curve(m, t, z) { return t <= 0 ? 1 : Math.exp(-Math.exp(m.a + (z || 0) * m.sd) * Math.pow(t, m.k)); }
   /* share killed in a summer of dhw °C-weeks, at log tolerance lt and with the bred corals' advantage adv (0 for clones) */
-  function heatLoss(sp, dhw, lt, adv) { return !sp.heat50 || dhw <= 0 ? 0 : 1 / (1 + Math.exp((adv || 0) - sp.slope * (Math.log(dhw / sp.heat50) - (lt || 0)))); }
+  function heatLoss(sp, dhw, lt, adv, f) { return !sp.heat50 || dhw <= 0 ? 0 : 1 / (1 + Math.exp((adv || 0) - sp.slope * (f || 1) * (Math.log(dhw / sp.heat50) - (lt || 0)))); }
   function fading(age) { return age <= 5 ? 1 : age >= 10 ? 0 : (10 - age) / 5; }
   function advantage(sp, n, tw) { return Math.max(0, sp.adv[0] + (tw && tw.adv !== undefined ? tw.adv : n) * sp.adv[1]); }
 
@@ -134,10 +147,13 @@
   function genets(rng, c) { return c.m.map(function (m) { if (!c.gsd) return [0]; if (m && m.kind === 'seed') return null; var o = [], i; for (i = 0; i < c.parents; i++) o.push(c.gsd * rng.n()); return o; }); }
 
   /* ---------- a design, ready to run ---------- */
-  function method(d, key) { if (key.slice(0, 4) !== 'own-') return MAT[key]; var kind = key.slice(4), sp = d.sp, p = Math.min(.97, Math.max(.03, (d.own && d.own[kind] || 50) / 100)); return { sp: sp, kind: kind, a: Math.log(-Math.log(p)), k: .4, sd: 1.2, se: .7, storm: [.1, .6], own: true, young: 0 }; }
+  function method(d, key) { if (/(Many|One)$/.test(key)) return MAT[key.replace(/(Many|One)$/, 'Frag')]; if (key.slice(0, 4) !== 'own-') return MAT[key]; var kind = key.slice(4), sp = d.sp, p = Math.min(.97, Math.max(.03, (d.own && d.own[kind] || 50) / 100)); return { sp: sp, kind: kind, a: Math.log(-Math.log(p)), k: .4, sd: 1.2, se: .7, storm: [.1, .6], own: true, young: 0 }; }
   function prep(d) {
     var tw = d.tw || {}, ms = d.arms.map(function (k, i) { var m = method(d, k), o = Object.assign({}, m); if (tw.a && tw.a[i] !== undefined) { o.a = m.a - tw.a[i] * m.se; o.se = 0; } if (tw.storm !== undefined) o.storm = [m.storm[0] + tw.storm * (m.storm[1] - m.storm[0]), m.storm[0] + tw.storm * (m.storm[1] - m.storm[0])]; if (tw.k !== undefined) o.k = m.k * tw.k; return o; });
-    return { d: d, m: ms, sp: SP[d.sp], t0: T0[d.start], T: checks(d), sites: d.sites, arr: d.arr, pieces: d.pieces, r: reps(d), bs: blockSize(d), control: d.arr === 'blocks' && d.control, mixed: d.arr === 'blocks' && d.mixed, parents: d.parents, gsd: d.gsd === undefined ? .5 : d.gsd, patch: PATCH[d.patch], z: tw.z !== undefined ? tw.z : Q[d.quality], extra: d.arr === 'blocks' && (d.control || d.mixed), tw: tw, lift: Math.sqrt(1 + .346 * (Math.pow(PATCH[d.patch], 2) + TAU * TAU + Math.pow(d.gsd === undefined ? .5 : d.gsd, 2))) };
+    var par = isPar(d) ? PAR[d.sp] : null, mul = tw.par === undefined ? 1 : tw.par, gsd = par ? Math.sqrt(par.base * par.base + par.reef * par.reef) * mul : d.gsd === undefined ? .5 : d.gsd;
+    if (par) par = { n: Math.max(2, d.parents), one: !!d.one, same: d.chk ? 0 : par.same[d.gap === undefined ? 2 : d.gap], fx: tw.fx !== undefined ? tw.fx : FX[d.fx || 0], b: par.base * mul, h: par.heat * mul, x: par.reef * mul, f: Math.sqrt(1 + .346 * par.heat * par.heat * mul * mul) };
+    if (par) { par.mean = (1 - 1 / par.n) / VAR8; if (par.same) { var pg = { par: par, sp: SP[d.sp] }, sum = 0; for (var pi = 0; pi < 400; pi++) sum += parentsOf(pg, pi).mix; par.mean = sum / 400; } }
+    return { d: d, par: par, m: ms, sp: SP[d.sp], t0: T0[d.start], T: checks(d), sites: d.sites, arr: d.arr, pieces: d.pieces, r: reps(d), bs: blockSize(d), control: d.arr === 'blocks' && d.control, mixed: d.arr === 'blocks' && d.mixed, parents: d.parents, gsd: gsd, patch: PATCH[d.patch], z: tw.z !== undefined ? tw.z : Q[d.quality], extra: d.arr === 'blocks' && (d.control || d.mixed), tw: tw, lift: Math.sqrt(1 + .346 * (Math.pow(PATCH[d.patch], 2) + TAU * TAU + gsd * gsd)) };
   }
   /* The draws that every design shares in run i: always the same number, always first. */
   function draw(rng, all) {
@@ -149,6 +165,8 @@
     w.g = [rng.n(), rng.n()];
     return w;
   }
+  /* fragments against fragments: the same material, so the same luck in both arms */
+  function even(c, w) { if (c.par) { w.e[1] = w.e[0]; w.V[1] = w.V[0]; w.site.forEach(function (q) { q[2] = q[1]; }); } return w; }
   /* the strength of the four summers of run i, from a generator of its own, so that all other draws stay as they are */
   function years(i) { var r = new Rng(mix(5303 + i * 104729)); return [r.n(), r.n(), r.n(), r.n()]; }
   var stormOf = {}; C.storms.forEach(function (s) { stormOf[s[0]] = s; });
@@ -160,12 +178,12 @@
      4% to 28%, late deaths included (three forests after Hurricane Wilma, Rivera-Monroy et al. 2019), between their second and sixth year. */
   function stormLoss(m, u, kt, t) { var take = m.storm[0] + u * (m.storm[1] - m.storm[0]); if (SP[m.sp].eco === 'mangrove') take += Math.max(0, Math.min(1, (t - 2) / 4)) * (.04 + .24 * u - take); return take * (kt >= 64 ? 1 : TROPICAL); }
   /* share left after the heat and storms that come before time T (years after planting). passed: the largest share a summer has taken so far; the survivors have stood that much */
-  function weather(c, m, w, T, s) {
+  function weather(c, m, w, T, s, dt, f) { /* dt, f: heat tolerance of one parent and the steeper curve of single corals */
     var S = 1, passed = 0, j, sp = c.sp, tough = c.tw.tough === undefined ? TOUGH : c.tw.tough;
     for (j = 0; j < 4; j++) {
       var y = 2027 + j - c.t0, te = y + C.peakDay / 365, dhw = C.heat[w.hy[j]];
       if (sp.heat50 && te > 0 && te <= T) {
-        var adv = m.kind === 'seed' ? advantage(sp, w.adv, c.tw) * fading((m.young || 0) + te) : 0, M = heatLoss(sp, dhw, tolerance(c, w, s, summerEffect(c, w, j)), adv);
+        var adv = m.kind === 'seed' ? advantage(sp, w.adv, c.tw) * fading((m.young || 0) + te) : 0, M = heatLoss(sp, dhw, tolerance(c, w, s, summerEffect(c, w, j)) + (dt || 0), adv, f);
         S *= 1 - ((1 - tough) * M + tough * (M > passed ? (M - passed) / (1 - passed) : 0)); passed = Math.max(passed, M);
       }
       var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) S *= 1 - stormLoss(m, w.sv[j], st[2], te); }
@@ -180,28 +198,82 @@
   function truth(c, w, arm, T) { var m = c.m[arm]; return alive(m.a + m.se * w.e[arm] - c.z * m.sd + m.sd * A1 * (B1 * w.U + B2 * w.V[arm]), m.k, T) * weather(c, m, w, T); }
 
   function season(c, i, keep) {
+    if (c.par) return seasonP(c, i, keep);
     var rng = new Rng(mix(20261222 + i * 7919)), w = Object.assign(draw(rng, c.d.record === 'all'), { year: years(i) }), gen = genets(rng, c), S = [], s, q, y = [[0, 0], [0, 0]], none = [[0, 0], [0, 0]], n = [0, 0], cls = [0, 0], T = c.T;
     for (s = 0; s < c.sites; s++) { var P = [0, 1].map(function (arm) { return T.map(function (t) { return expit(logit(survivalAt(c, w, arm, s, t)) * c.lift); }); }); /* pieces differ, which would pull the average toward one half; the stretch keeps it where the studies put it */ var v = site(rng, c, P, gen, keep); S.push(v); for (var a = 0; a < 2; a++) { n[a] += v.n[a]; for (q = 0; q < 2; q++) { y[a][q] += v.alive[a][q]; if (!v.alive[a][q]) none[a][q]++; } } }
     for (q = 0; q < 2; q++) { var hit = test(c, S, q); if (hit) cls[q] = hit === (truth(c, w, 0, T[q]) >= truth(c, w, 1, T[q]) ? 1 : -1) ? 1 : 2; }
     return { y: [[y[0][0] / n[0], y[0][1] / n[0]], [y[1][0] / n[1], y[1][1] / n[1]]], cls: cls, none: none, w: w, S: keep ? S : null, extra: c.extra ? [c.control ? paired(join(S, 'pc')) : null, c.mixed ? paired(join(S, 'la')) : null] : null };
   }
+  /* ---------- one parent or many: one run ---------- */
+  /* the parents of run i, from a generator of their own: calm effect, heat tolerance, effect at each Caye. Then the order in which they take the plots of one parent */
+  function parentsOf(c, i) {
+    var g = new Rng(mix(7411 + i * 15485)), p = c.par, o = [], k, j; for (k = 0; k < p.n; k++) { var e = [p.b * g.n(), p.h * g.n() / (c.sp.slope * p.f), []], u = g.u(), z = g.u(); for (j = 0; j < 6; j++) e[2].push(p.x * g.n()); o.push(k && u < p.same ? o[Math.floor(z * k)] : e); }
+    return { p: o, order: shuffle(g, o.map(function (_, k) { return k; })), mix: variety(o) };
+  }
+  /* L[parent][check]: log odds of living at this Caye. Arm 0 mixes the parents in turn, arm 1 gives each plot one parent. */
+  function siteP(rng, c, L, s, order, keep, mix) {
+    var gain = c.par.fx * (mix === undefined ? 1 : mix), n = c.par.n, f = new Float64Array(N), lat = new Float64Array(N), i, q, r = c.r, M = c.pieces, turn = s * M; field(rng, c.patch, f); for (i = 0; i < N; i++) lat[i] = f[i] + TAU * rng.n();
+    var cells = keep ? Array.from({ length: N }, function () { return { tr: null, u: [], tile: -1 }; }) : null, v = { a: [[], []], b: [[], []], d: [[], []], pc: [], la: [], n: [0, 0], alive: [[0, 0], [0, 0]], cells: cells, st: [], by: [] };
+    var one = function (k) { return c.par.one ? order[0] : order[(s * r + k) % n]; };
+    var plant = function (cell, arm, k, al, p) { var t = arm ? null : { N: k, n: new Array(n).fill(0), m: [0, 0], a: [new Array(n).fill(0), new Array(n).fill(0)] }; for (var j = 0; j < k; j++) { var g = arm ? p : turn++ % n, u = rng.u(), e = lat[cell] + (arm ? 0 : gain), last = 0; if (t) t.n[g]++; for (var q = 0; q < 2; q++) if (u < expit(L[g][q] + e)) { al[q]++; last = q + 1; if (t) { t.a[q][g]++; t.m[q]++; } } if (keep) cells[cell].u.push([arm, last, g]); } if (t) v.st.push(t); v.n[arm] += k; };
+    var add = function (arm, al) { for (var q = 0; q < 2; q++) v.alive[arm][q] += al[q]; };
+    if (c.arr !== 'blocks') {
+      var g0 = c.arr === 'pair' ? G.pair : G['a' + r], who = shuffle(rng, g0.map(function (_, k) { return k < g0.length / 2 ? 0 : 1; })), sh = [split(M, r), split(M, r)], used = [0, 0];
+      g0.forEach(function (tl, k) { var arm = who[k], p = one(used[1]), z = sh[arm][used[arm]++], per = split(z, tl.length), al = [0, 0]; if (arm) v.by.push(p); shuffle(rng, per); tl.forEach(function (cl, j) { if (keep) { cells[cl].tr = arm ? 'b' : 'a'; cells[cl].tile = k; if (arm) cells[cl].p = p; } plant(cl, arm, per[j], al, p); }); add(arm, al); for (var q = 0; q < 2; q++) (arm ? v.b : v.a)[q].push(z ? al[q] / z : 0); });
+      return v;
+    }
+    var all = G['b' + c.bs], pick = shuffle(rng, all.map(function (_, k) { return k; })).slice(0, r).sort(function (x, y) { return x - y; }), u1 = split(M, r);
+    pick.forEach(function (k, bi) {
+      var o = shuffle(rng, all[k].slice()), A = o[0], B = o[1], K = c.control ? o[o.length - 1] : -1, p = one(bi), a = [0, 0], b = [0, 0]; v.by.push(p);
+      if (keep) { all[k].forEach(function (x) { cells[x].tile = k; }); cells[A].tr = 'a'; cells[B].tr = 'b'; cells[B].p = p; if (K >= 0) cells[K].tr = 'c'; }
+      plant(A, 0, u1[bi], a, p); plant(B, 1, u1[bi], b, p); add(0, a); add(1, b);
+      for (q = 0; q < 2; q++) { v.a[q].push(a[q] / u1[bi]); v.b[q].push(b[q] / u1[bi]); v.d[q].push((a[q] - b[q]) / u1[bi]); }
+    });
+    return v;
+  }
+  /* upper point of the F distribution, from the incomplete beta function */
+  var fc = {};
+  function fcrit(a, b, p) { var key = a + ',' + b + ',' + p; if (fc[key]) return fc[key];
+    var lg = function (x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5], y = x, t = x + 5.5, s = 1.000000000190015; t -= (x + .5) * Math.log(t); c.forEach(function (v) { s += v / ++y; }); return -t + Math.log(2.5066282746310005 * s / x); };
+    var cf = function (a, b, x) { var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap, h, m; if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; h = d; for (m = 1; m < 200; m++) { var m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; var e = d * c; h *= e; if (Math.abs(e - 1) < 1e-12) break; } return h; };
+    var ib = function (a, b, x) { if (x <= 0) return 0; if (x >= 1) return 1; var bt = Math.exp(lg(a + b) - lg(a) - lg(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * cf(a, b, x) / a : 1 - bt * cf(b, a, 1 - x) / b; };
+    var lo = 0, hi = 1000; for (var i = 0; i < 70; i++) { var m = (lo + hi) / 2; if (1 - ib(a / 2, b / 2, a * m / (a * m + b)) > p) lo = m; else hi = m; } return (fc[key] = hi); }
+  /* Do the parents differ? Test of Cochran, Mantel and Haenszel: within every mixed plot, does the share alive depend on the parent? The plots are the strata, so good and bad spots cancel out. */
+  function parentsDiffer(c, S, q) { var n = c.par.n, k = n - 1, U = new Array(k).fill(0), V = [], i, j, r; for (i = 0; i < k; i++) V.push(new Array(k + 1).fill(0));
+    S.forEach(function (v) { v.st.forEach(function (t) { var m = t.m[q], M = t.N; if (M < 2 || !m || m === M) return; var f = m * (M - m) / (M * M * (M - 1)); for (i = 0; i < k; i++) { if (!t.n[i]) continue; U[i] += t.a[q][i] - t.n[i] * m / M; for (j = 0; j < k; j++) V[i][j] += f * ((i === j ? t.n[i] * M : 0) - t.n[i] * t.n[j]); } }); });
+    for (i = 0; i < k; i++) V[i][k] = U[i]; for (i = 0; i < k; i++) { var p = i; for (r = i + 1; r < k; r++) if (Math.abs(V[r][i]) > Math.abs(V[p][i])) p = r; var z = V[i]; V[i] = V[p]; V[p] = z; if (Math.abs(V[i][i]) < 1e-9) return 0; for (r = 0; r < k; r++) if (r !== i) { var g = V[r][i] / V[i][i]; for (j = i; j <= k; j++) V[r][j] -= g * V[i][j]; } }
+    var x = 0; for (i = 0; i < k; i++) x += U[i] * V[i][k] / V[i][i]; return x > chi(k) ? 1 : 0; }
+  function chi(df) { return df * fcrit(df, 1e6, .05); }
+  /* Do plots of one parent vary more than mixed plots? Pairs: Pitman and Morgan. Patches: ratio of the two variances. The mean of each Caye is taken out first. 1 yes, -1 the other way, 0 no */
+  function moreVaried(c, S, q) { if (c.arr === 'pair') return null; var A = [], B = []; S.forEach(function (v) { [[v.a[q], A], [v.b[q], B]].forEach(function (z) { var m = z[0].reduce(function (x, y) { return x + y; }, 0) / z[0].length; z[0].forEach(function (x) { z[1].push(x - m); }); }); });
+    var sp = 0, sa = 0, sb = 0, n = A.length, k = S.length; if (c.arr === 'areas') { A.forEach(function (x, i) { sa += x * x; sb += B[i] * B[i]; }); var F = fcrit(n - k, n - k, .025); return sb > F * sa + 1e-12 ? 1 : sa > F * sb + 1e-12 ? -1 : 0; }
+    A.forEach(function (x, i) { var p = B[i] + x, e = B[i] - x; sp += p * e; sa += p * p; sb += e * e; }); var r = sp / Math.sqrt(sa * sb + 1e-12), df = n - k - 1, t = r * Math.sqrt(df / (1 - r * r + 1e-12)); return Math.abs(t) > tcrit(df) ? (t > 0 ? 1 : -1) : 0; }
+  function seasonP(c, i, keep) {
+    var rng = new Rng(mix(20261222 + i * 7919)), w = even(c, Object.assign(draw(rng, c.d.record === 'all'), { year: years(i) })), pa = parentsOf(c, i), m = c.m[0], S = [], s, q, a, y = [[0, 0], [0, 0]], none = [[0, 0], [0, 0]], n = [0, 0], cls = [0, 0], more = { par: [null, null], spread: [null, null], cls5: [[], []] };
+    for (s = 0; s < c.sites; s++) { var A = siteA(c, w, 0, s), L = pa.p.map(function (p) { return c.T.map(function (t) { return logit(alive(A, m.k, t) * weather(c, m, w, t, s, p[1], c.par.f)) * c.lift + p[0] + p[2][s % 6]; }); }), v = siteP(rng, c, L, s, pa.order, keep, pa.mix); S.push(v); for (a = 0; a < 2; a++) { n[a] += v.n[a]; for (q = 0; q < 2; q++) { y[a][q] += v.alive[a][q]; if (!v.alive[a][q]) none[a][q]++; } } }
+    for (q = 0; q < 2; q++) { var hit = test(c, S, q); if (hit) cls[q] = c.par.fx * pa.mix > 0 && hit === 1 ? 1 : 2; more.par[q] = parentsDiffer(c, S, q); more.spread[q] = moreVaried(c, S, q);
+      for (a = 0; a < 2; a++) { var h = [0, 0, 0, 0, 0]; S.forEach(function (v) { (a ? v.b : v.a)[q].forEach(function (x) { h[x === 0 ? 0 : x < .25 ? 1 : x < .5 ? 2 : x < .75 ? 3 : 4]++; }); }); more.cls5[a].push(h); } }
+    return { y: [[y[0][0] / n[0], y[0][1] / n[0]], [y[1][0] / n[1], y[1][1] / n[1]]], cls: cls, none: none, w: w, S: keep ? S : null, extra: null, more: more, pa: keep ? pa : null };
+  }
   /* the hottest summer and the strongest storm a planting lives through before each survey */
   function events(c, w, q) { var T = c.T[q], o = { dhw: 0, kt: 0, heat: [], storms: [] }; for (var j = 0; j < 4; j++) { var y = 2027 + j - c.t0, te = y + C.peakDay / 365; if (te > 0 && te <= T) { o.dhw = Math.max(o.dhw, C.heat[w.hy[j]]); o.heat.push([2027 + j, C.y0 + w.hy[j], C.heat[w.hy[j]], w.year[j]]); } var st = stormOf[w.st[j]]; if (st) { te = y + st[3] / 365; if (te > 0 && te <= T) { o.kt = Math.max(o.kt, st[2]); o.storms.push([2027 + j, st[1], st[0], st[2]]); } } } return o; }
 
   /* the weather and chance of run i, without planting it */
-  function luck(c, i) { return Object.assign(draw(new Rng(mix(20261222 + i * 7919)), c.d.record === 'all'), { year: years(i) }); }
+  function luck(c, i) { return even(c, Object.assign(draw(new Rng(mix(20261222 + i * 7919)), c.d.record === 'all'), { year: years(i) })); }
+  /* a benefit of mixing, seen on the average of a Caye. Parents and spots differ, which weakens an effect on the log odds by the factor lift */
+  function mixed(c, a, v) { return c.par && c.par.fx && !a && v > 0 && v < 1 ? expit(logit(v) + c.par.fx * c.par.mean / c.lift) : v; }
   /* survival through time across the first n runs: [t, 10%, 25%, 50%, 75%, 90%] for each method */
   function fan(c, n, k) {
     var out = [[], []], tm = c.T[1], j, i, a, s, W = [], G = [c.T[0]]; for (i = 0; i < n; i++) W.push(luck(c, i)); for (j = 0; j <= k; j++) G.push(tm * j / k); G.sort(function (x, y) { return x - y; });
-    for (j = 0; j < G.length; j++) { var t = G[j]; for (a = 0; a < 2; a++) { var v = new Float32Array(n); for (i = 0; i < n; i++) { var x = 0; for (s = 0; s < c.sites; s++) x += survivalAt(c, W[i], a, s, t); v[i] = x / c.sites; } v.sort(); out[a].push([t, v[Math.floor(.1 * n)], v[Math.floor(.25 * n)], v[n >> 1], v[Math.floor(.75 * n)], v[Math.floor(.9 * n)]]); } }
+    for (j = 0; j < G.length; j++) { var t = G[j]; for (a = 0; a < 2; a++) { var v = new Float32Array(n); for (i = 0; i < n; i++) { var x = 0; for (s = 0; s < c.sites; s++) x += mixed(c, a, survivalAt(c, W[i], a, s, t)); v[i] = x / c.sites; } v.sort(); out[a].push([t, v[Math.floor(.1 * n)], v[Math.floor(.25 * n)], v[n >> 1], v[Math.floor(.75 * n)], v[Math.floor(.9 * n)]]); } }
     return out;
   }
   /* the median run at each check if no extreme heat or storm came: [[A check 1, A check 2], [B ...]] */
-  function calm(c, n) { return [0, 1].map(function (a) { return c.T.map(function (t) { var v = new Float32Array(n); for (var i = 0; i < n; i++) { var w = luck(c, i), x = 0; for (var s = 0; s < c.sites; s++) x += alive(siteA(c, w, a, s), c.m[a].k, t); v[i] = x / c.sites; } v.sort(); return v[n >> 1]; }); }); }
+  function calm(c, n) { return [0, 1].map(function (a) { return c.T.map(function (t) { var v = new Float32Array(n); for (var i = 0; i < n; i++) { var w = luck(c, i), x = 0; for (var s = 0; s < c.sites; s++) x += mixed(c, a, alive(siteA(c, w, a, s), c.m[a].k, t)); v[i] = x / c.sites; } v.sort(); return v[n >> 1]; }); }); }
   /* medians and test results at both checks, for ranking the assumptions */
-  function summary(d, n) { var c = prep(d), v = [[[], []], [[], []]], k = [[0, 0, 0], [0, 0, 0]], i, q; for (i = 0; i < n; i++) { var s = season(c, i); for (q = 0; q < 2; q++) { k[q][s.cls[q]]++; v[0][q].push(s.y[0][q]); v[1][q].push(s.y[1][q]); } } var med = function (a) { a.sort(function (x, y) { return x - y; }); return a[n >> 1]; }; return { a: v[0].map(med), b: v[1].map(med), right: [k[0][1] / n, k[1][1] / n], wrong: [k[0][2] / n, k[1][2] / n] }; }
+  function summary(d, n) { var c = prep(d), v = [[[], []], [[], []]], k = [[0, 0, 0], [0, 0, 0]], pp = [0, 0], i, q; for (i = 0; i < n; i++) { var s = season(c, i); for (q = 0; q < 2; q++) { k[q][s.cls[q]]++; if (s.more && s.more.par[q] === 1) pp[q] += 1 / n; v[0][q].push(s.y[0][q]); v[1][q].push(s.y[1][q]); } } var med = function (a) { a.sort(function (x, y) { return x - y; }); return a[n >> 1]; }; return { a: v[0].map(med), b: v[1].map(med), right: [k[0][1] / n, k[1][1] / n], wrong: [k[0][2] / n, k[1][2] / n], par: pp }; }
   /* quick summary of many runs, for comparing designs */
-  function quick(d, n, q) { var c = prep(d), r = 0, x = 0, i, ya = [], yb = []; for (i = 0; i < n; i++) { var s = season(c, i); if (s.cls[q] === 1) r++; else if (s.cls[q] === 2) x++; ya.push(s.y[0][q]); yb.push(s.y[1][q]); } var med = function (a) { a.sort(function (u, v) { return u - v; }); return a[n >> 1]; }; return { right: r / n, wrong: x / n, a: med(ya), b: med(yb) }; }
+  function quick(d, n, q) { var c = prep(d), r = 0, x = 0, i, ya = [], yb = [], pp = 0, sp = 0; for (i = 0; i < n; i++) { var s = season(c, i); if (s.cls[q] === 1) r++; else if (s.cls[q] === 2) x++; if (s.more) { if (s.more.par[q] === 1) pp++; if (s.more.spread[q] === 1) sp++; } ya.push(s.y[0][q]); yb.push(s.y[1][q]); } var med = function (a) { a.sort(function (u, v) { return u - v; }); return a[n >> 1]; }; return { right: r / n, wrong: x / n, a: med(ya), b: med(yb), par: pp / n, spread: sp / n }; }
 
   /* ---------- fixed survival, no weather: used to test the layouts and for the smallest gap. With differences between Cayes the average is stretched as in a full run ---------- */
   function power(c, p, n, seed) {
@@ -212,7 +284,9 @@
   function naive(c, p, n) { var rng = new Rng(77), h = 0, k = { sites: c.sites, arr: c.arr, pieces: c.pieces, r: reps(c), bs: blockSize(c), parents: 10, gsd: 0, patch: c.patch, m: [null, null] }; for (var i = 0; i < n; i++) { var a = 0, b = 0; for (var s = 0; s < c.sites; s++) { var v = site(rng, k, [[p], [p]], [[0], [0]]); a += v.alive[0][0] / v.n[0] / c.sites; b += v.alive[1][0] / v.n[1] / c.sites; } var m = (a + b) / 2; if (Math.abs(a - b) / Math.sqrt(m * (1 - m) * 2 / (c.pieces * c.sites) + 1e-12) > 1.96) h++; } return h / n; }
   /* how far below the better method the other must fall for the test to notice 8 times in 10, at typical Cayes */
   function smallestGap(d, hi, n) { if (d.arr === 'pair' && d.sites < 2) return null; var c = { sites: d.sites, arr: d.arr, pieces: d.pieces, reps: d.reps, control: d.control, mixed: d.mixed, parents: d.parents, gsd: .5, patch: PATCH[d.patch], between: .85 }, f = function (q) { return power(c, [hi, q], n, 5).diff; }; if (hi < .08 || f(.01) < .8) return null; var lo = .01, up = hi; for (var i = 0; i < 6; i++) { var m = (lo + up) / 2; if (f(m) >= .8) lo = m; else up = m; } return { from: hi, to: lo }; }
+  /* one parent or many: how much better the mixed fragments would have to survive for the test to notice 8 times in 10 */
+  function smallestBenefit(d, n, q) { if (d.arr === 'pair' && d.sites < 2) return null; var f = function (v) { return quick(Object.assign({}, d, { fx: 1, tw: Object.assign({}, d.tw, { fx: v }) }), n, q); }, lo = 0, hi = 4, r = f(hi); if (r.right < .8) return null; for (var i = 0; i < 7; i++) { var m = (lo + hi) / 2, z = f(m); if (z.right >= .8) { hi = m; r = z; } else lo = m; } return { from: r.b, to: r.a }; }
   function plots(d) { return d.sites * (d.arr === 'pair' ? 2 : d.arr === 'areas' ? 2 * reps(d) : reps(d) * blockSize(d)); }
 
-  root.SM = { MAT: MAT, SP: SP, T0: T0, CHECKS: CHECKS, Q: Q, PATCH: PATCH, NC: NC, NR: NR, checks: checks, curve: curve, heatLoss: heatLoss, fading: fading, advantage: advantage, tolerance: tolerance, summerEffect: summerEffect, stormLoss: stormLoss, method: method, prep: prep, season: season, events: events, luck: luck, fan: fan, calm: calm, survivalAt: survivalAt, truth: truth, quick: quick, summary: summary, weather: weather, alive: alive, siteA: siteA, TROPICAL: TROPICAL, power: power, naive: naive, smallestGap: smallestGap, reps: reps, maxReps: maxReps, blockSize: blockSize, plots: plots, Rng: Rng, mix: mix, tcrit: tcrit, draw: draw, stormOf: stormOf, site: site, genets: genets };
+  root.SM = { PAR: PAR, FX: FX, isPar: isPar, fcrit: fcrit, parentsOf: parentsOf, variety: variety, MAT: MAT, SP: SP, T0: T0, CHECKS: CHECKS, Q: Q, PATCH: PATCH, NC: NC, NR: NR, checks: checks, curve: curve, heatLoss: heatLoss, fading: fading, advantage: advantage, tolerance: tolerance, summerEffect: summerEffect, stormLoss: stormLoss, method: method, prep: prep, season: season, events: events, luck: luck, fan: fan, calm: calm, survivalAt: survivalAt, truth: truth, quick: quick, summary: summary, weather: weather, alive: alive, siteA: siteA, TROPICAL: TROPICAL, power: power, naive: naive, smallestGap: smallestGap, smallestBenefit: smallestBenefit, siteP: siteP, reps: reps, maxReps: maxReps, blockSize: blockSize, plots: plots, Rng: Rng, mix: mix, tcrit: tcrit, draw: draw, stormOf: stormOf, site: site, genets: genets };
 })(typeof self !== 'undefined' ? self : globalThis);
